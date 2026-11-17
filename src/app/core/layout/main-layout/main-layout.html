@@ -20,6 +20,11 @@
     </nav>
 
     <div class="sidebar-footer">
+      <!-- Botón de Modo Oscuro visible en PC y Móvil -->
+      <button type="button" class="btn-theme" (click)="toggleDarkMode()">
+        {{ isDarkMode() ? '☀️ Modo Claro' : '🌙 Modo Oscuro' }}
+      </button>
+
       @if (authService.usuarioActual(); as user) {
         <div class="user-info">
           <span class="user-name">{{ user.nombre }}</span>

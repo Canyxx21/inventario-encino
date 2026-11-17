@@ -5,6 +5,11 @@ export type TipoEquipo =
   | 'PC Escritorio'
   | 'Monitor'
   | 'Impresora'
+  | 'Ipads'
+  |'Televisor'
+  |'Bocina'
+  |'Microfono'
+  | 'Camara'
   | 'Red / Switch'
   | 'Teléfono'
   | 'Otro';

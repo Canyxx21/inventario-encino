@@ -46,4 +46,25 @@ export class MainLayout {
   cerrarMenuMovil(): void {
     this.menuAbierto.set(false);
   }
+isDarkMode = signal<boolean>(localStorage.getItem('theme') === 'dark');
+
+constructor() {
+  if (this.isDarkMode()) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+}
+
+toggleDarkMode(): void {
+  this.isDarkMode.update(v => {
+    const nuevoValor = !v;
+    if (nuevoValor) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('theme', 'light');
+    }
+    return nuevoValor;
+  });
+}
 }
