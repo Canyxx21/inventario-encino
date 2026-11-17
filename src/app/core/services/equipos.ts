@@ -1,0 +1,103 @@
+import { Injectable, inject, signal, EnvironmentInjector, runInInjectionContext, NgZone } from '@angular/core';
+import {
+  Firestore,
+  collection,
+  doc,
+  getDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot
+} from '@angular/fire/firestore';
+import { Equipo } from '../models/equipo.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class EquiposService {
+  private firestore = inject(Firestore);
+  private injector = inject(EnvironmentInjector);
+  private ngZone = inject(NgZone);
+
+  private equiposState = signal<Equipo[]>([]);
+  private cargandoState = signal<boolean>(true);
+
+  readonly equipos = this.equiposState.asReadonly();
+  readonly cargando = this.cargandoState.asReadonly();
+
+  constructor() {
+    this.escucharEquipos();
+  }
+
+  private escucharEquipos(): void {
+    runInInjectionContext(this.injector, () => {
+      const ref = collection(this.firestore, 'equipos');
+
+      onSnapshot(
+        ref,
+        (snapshot) => {
+          const lista = snapshot.docs
+            .map((d) => ({
+              id: d.id,
+              ...(d.data() as Omit<Equipo, 'id'>)
+            }))
+            .sort((a, b) => (a.codigo || '').localeCompare(b.codigo || ''));
+
+          // Forzar actualización dentro de Angular para que la tabla se refresque al instante
+          this.ngZone.run(() => {
+            this.equiposState.set(lista);
+            this.cargandoState.set(false);
+          });
+        },
+        (error) => {
+          console.error('Error escuchando colección equipos:', error);
+          this.ngZone.run(() => {
+            this.cargandoState.set(false);
+          });
+        }
+      );
+    });
+  }
+
+  async obtenerPorId(id: string): Promise<Equipo | null> {
+    const snap = await runInInjectionContext(this.injector, () => {
+      const docRef = doc(this.firestore, `equipos/${id}`);
+      return getDoc(docRef);
+    });
+
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...(snap.data() as Omit<Equipo, 'id'>) };
+  }
+
+  async crear(equipo: Omit<Equipo, 'id'>): Promise<string> {
+    const ahora = new Date().toISOString();
+    const docRef = await runInInjectionContext(this.injector, () => {
+      const ref = collection(this.firestore, 'equipos');
+      return addDoc(ref, {
+        ...equipo,
+        codigo: equipo.codigo.trim().toUpperCase(),
+        fechaRegistro: ahora,
+        ultimaActualizacion: ahora
+      });
+    });
+    return docRef.id;
+  }
+
+  async actualizar(id: string, datos: Partial<Equipo>): Promise<void> {
+    await runInInjectionContext(this.injector, () => {
+      const docRef = doc(this.firestore, `equipos/${id}`);
+      return updateDoc(docRef, {
+        ...datos,
+        ...(datos.codigo ? { codigo: datos.codigo.trim().toUpperCase() } : {}),
+        ultimaActualizacion: new Date().toISOString()
+      });
+    });
+  }
+
+  async eliminar(id: string): Promise<void> {
+    await runInInjectionContext(this.injector, () => {
+      const docRef = doc(this.firestore, `equipos/${id}`);
+      return deleteDoc(docRef);
+    });
+  }
+}

@@ -1,0 +1,85 @@
+<p>lista works!</p>
+<div class="page-header">
+  <div>
+    <h1>Inventario de Equipos</h1>
+    <p class="subtitle">Gestión y control de activos de TI</p>
+  </div>
+
+  @if (authService.tieneRol(['admin', 'tecnico'])) {
+    <a routerLink="/equipos/nuevo" class="btn-primary">+ Nuevo Equipo</a>
+  }
+</div>
+
+<div class="filters-bar">
+  <input
+    type="text"
+    placeholder="Buscar por código, serie, marca, ubicación o responsable..."
+    [value]="busqueda()"
+    (input)="busqueda.set($any($event.target).value)"
+    class="search-input"
+  />
+
+  <select
+    [value]="filtroEstado()"
+    (change)="filtroEstado.set($any($event.target).value)"
+    class="filter-select"
+  >
+    <option value="Todos">Todos los estados</option>
+    <option value="Activo">Activo</option>
+    <option value="Disponible">Disponible</option>
+    <option value="En reparación">En reparación</option>
+    <option value="Baja">Baja</option>
+  </select>
+</div>
+
+@if (equiposService.cargando()) {
+  <div class="empty-state">Cargando equipos desde Firestore...</div>
+} @else if (equiposFiltrados().length === 0) {
+  <div class="empty-state">
+    No se encontraron equipos con los filtros actuales.
+  </div>
+} @else {
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Tipo</th>
+          <th>Marca / Modelo</th>
+          <th>N° Serie</th>
+          <th>Ubicación</th>
+          <th>Responsable</th>
+          <th>Estado</th>
+          @if (authService.tieneRol(['admin', 'tecnico'])) {
+            <th>Acciones</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (eq of equiposFiltrados(); track eq.id) {
+          <tr>
+            <td class="font-mono"><strong>{{ eq.codigo }}</strong></td>
+            <td>{{ eq.tipo }}</td>
+            <td>{{ eq.marca }} {{ eq.modelo }}</td>
+            <td class="font-mono">{{ eq.serie }}</td>
+            <td>{{ eq.ubicacion }}</td>
+            <td>{{ eq.responsable }}</td>
+            <td>
+              <span class="badge" [attr.data-estado]="eq.estado">
+                {{ eq.estado }}
+              </span>
+            </td>
+            @if (authService.tieneRol(['admin', 'tecnico'])) {
+              <td class="actions-cell">
+                <a [routerLink]="['/equipos/editar', eq.id]" class="btn-edit">Editar</a>
+                @if (authService.tieneRol(['admin'])) {
+                  <button (click)="eliminarEquipo(eq)" class="btn-delete">Eliminar</button>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

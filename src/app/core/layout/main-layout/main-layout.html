@@ -1,0 +1,46 @@
+<div class="layout-wrapper">
+  <!-- Barra lateral (Sidebar) -->
+  <aside class="sidebar" [class.abierto]="menuAbierto()">
+    <div class="sidebar-header">
+      <h2>Inventario Encino</h2>
+      <button class="btn-cerrar-movil" (click)="cerrarMenuMovil()">✕</button>
+    </div>
+
+    <nav class="sidebar-nav">
+      @for (item of menuVisible(); track item.ruta) {
+        <a
+          [routerLink]="item.ruta"
+          routerLinkActive="activo"
+          (click)="cerrarMenuMovil()"
+          class="nav-link"
+        >
+          {{ item.etiqueta }}
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      @if (authService.usuarioActual(); as user) {
+        <div class="user-info">
+          <span class="user-name">{{ user.nombre }}</span>
+          <span class="user-role">{{ user.rol }}</span>
+        </div>
+      }
+      <button class="btn-logout" (click)="authService.logout()">
+        Cerrar sesión
+      </button>
+    </div>
+  </aside>
+
+  <!-- Contenido principal -->
+  <div class="main-area">
+    <header class="topbar">
+      <button class="btn-menu" (click)="toggleMenu()">☰ Menú</button>
+      <span class="topbar-title">Sistema de Gestión TI</span>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

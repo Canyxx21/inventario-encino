@@ -1,0 +1,70 @@
+<div class="form-container">
+  <div class="form-header">
+    <h1>{{ equipoId() ? 'Editar Equipo' : 'Registrar Nuevo Equipo' }}</h1>
+    <a routerLink="/equipos" class="btn-back">← Volver a la lista</a>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="card">
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="codigo">Código / Etiqueta TI *</label>
+        <input id="codigo" type="text" formControlName="codigo" placeholder="Ej. ENC-TI-001" />
+      </div>
+
+      <div class="form-group">
+        <label for="tipo">Tipo de equipo *</label>
+        <select id="tipo" formControlName="tipo">
+          @for (t of tipos; track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="marca">Marca *</label>
+        <input id="marca" type="text" formControlName="marca" placeholder="Ej. Dell, HP, Lenovo" />
+      </div>
+
+      <div class="form-group">
+        <label for="modelo">Modelo *</label>
+        <input id="modelo" type="text" formControlName="modelo" placeholder="Ej. Latitude 5430" />
+      </div>
+
+      <div class="form-group">
+        <label for="serie">Número de Serie *</label>
+        <input id="serie" type="text" formControlName="serie" placeholder="S/N del fabricante" />
+      </div>
+
+      <div class="form-group">
+        <label for="estado">Estado *</label>
+        <select id="estado" formControlName="estado">
+          @for (e of estados; track e) {
+            <option [value]="e">{{ e }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="ubicacion">Ubicación / Departamento *</label>
+        <input id="ubicacion" type="text" formControlName="ubicacion" placeholder="Ej. Laboratorio 2 / Administración" />
+      </div>
+
+      <div class="form-group">
+        <label for="responsable">Responsable asignado *</label>
+        <input id="responsable" type="text" formControlName="responsable" placeholder="Nombre del encargado" />
+      </div>
+    </div>
+
+    <div class="form-group full-width">
+      <label for="notas">Observaciones / Notas adicionales</label>
+      <textarea id="notas" rows="3" formControlName="notas" placeholder="Especificaciones (RAM, SSD), accesorios incluidos o detalles de falla..."></textarea>
+    </div>
+
+    <div class="form-actions">
+      <a routerLink="/equipos" class="btn-cancel">Cancelar</a>
+      <button type="submit" class="btn-save" [disabled]="form.invalid || guardando()">
+        {{ guardando() ? 'Guardando...' : (equipoId() ? 'Actualizar Equipo' : 'Guardar Equipo') }}
+      </button>
+    </div>
+  </form>
+</div>
