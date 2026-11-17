@@ -1,1 +1,52 @@
-<p>etiquetas works!</p>
+
+<div class="no-print">
+  <div class="page-header">
+    <div>
+      <h1>Etiquetas QR de Inventario</h1>
+      <p class="subtitle">Selecciona los equipos que deseas imprimir o imprime el lote completo</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="seleccionarTodos()">Seleccionar visibles</button>
+      @if (seleccionados().size > 0) {
+        <button type="button" class="btn-secondary" (click)="limpiarSeleccion()">
+          Limpiar ({{ seleccionados().size }})
+        </button>
+      }
+      <button type="button" class="btn-primary" (click)="imprimir()">
+        🖨️ Imprimir {{ seleccionados().size > 0 ? '(' + seleccionados().size + ')' : 'Todas' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <input
+      type="text"
+      placeholder="Filtrar etiquetas por código, marca o ubicación..."
+      [value]="filtro()"
+      (input)="filtro.set($any($event.target).value)"
+      class="search-input"
+    />
+  </div>
+</div>
+
+<div class="labels-grid">
+  @for (item of etiquetasFiltradas(); track item.equipo.id) {
+    @let estaSeleccionado = item.equipo.id ? seleccionados().has(item.equipo.id) : false;
+    <div
+      class="label-card"
+      [class.selected]="estaSeleccionado"
+      [class.ocultar-al-imprimir]="seleccionados().size > 0 && !estaSeleccionado"
+      (click)="toggleSeleccion(item.equipo.id)"
+    >
+      <img [src]="item.qrDataUrl" [alt]="item.equipo.codigo" class="qr-img" />
+      <div class="label-info">
+        <span class="label-org">INVENTARIO ENCINO TI</span>
+        <strong class="label-code">{{ item.equipo.codigo }}</strong>
+        <span class="label-detail">{{ item.equipo.tipo }} · {{ item.equipo.marca }}</span>
+        <span class="label-detail">{{ item.equipo.modelo }}</span>
+        <span class="label-serial">S/N: {{ item.equipo.serie }}</span>
+      </div>
+    </div>
+  }
+</div>

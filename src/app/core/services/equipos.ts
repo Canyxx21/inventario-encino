@@ -10,6 +10,7 @@ import {
   onSnapshot
 } from '@angular/fire/firestore';
 import { Equipo } from '../models/equipo.model';
+import { AuditoriaService } from './auditoria';
 
 @Injectable({
   providedIn: 'root'
@@ -18,7 +19,7 @@ export class EquiposService {
   private firestore = inject(Firestore);
   private injector = inject(EnvironmentInjector);
   private ngZone = inject(NgZone);
-
+private auditoria = inject(AuditoriaService);
   private equiposState = signal<Equipo[]>([]);
   private cargandoState = signal<boolean>(true);
 
@@ -43,7 +44,6 @@ export class EquiposService {
             }))
             .sort((a, b) => (a.codigo || '').localeCompare(b.codigo || ''));
 
-          // Forzar actualización dentro de Angular para que la tabla se refresque al instante
           this.ngZone.run(() => {
             this.equiposState.set(lista);
             this.cargandoState.set(false);
@@ -70,6 +70,7 @@ export class EquiposService {
   }
 
   async crear(equipo: Omit<Equipo, 'id'>): Promise<string> {
+    await this.auditoria.registrar('CREAR', equipo.codigo.trim().toUpperCase(), `Registró ${equipo.tipo} ${equipo.marca} ${equipo.modelo}`);
     const ahora = new Date().toISOString();
     const docRef = await runInInjectionContext(this.injector, () => {
       const ref = collection(this.firestore, 'equipos');
@@ -84,6 +85,7 @@ export class EquiposService {
   }
 
   async actualizar(id: string, datos: Partial<Equipo>): Promise<void> {
+    await this.auditoria.registrar('EDITAR', datos.codigo ?? id, 'Actualizó datos del equipo');
     await runInInjectionContext(this.injector, () => {
       const docRef = doc(this.firestore, `equipos/${id}`);
       return updateDoc(docRef, {
@@ -92,9 +94,11 @@ export class EquiposService {
         ultimaActualizacion: new Date().toISOString()
       });
     });
+    
   }
 
   async eliminar(id: string): Promise<void> {
+    await this.auditoria.registrar('ELIMINAR', id, 'Eliminó el equipo del inventario');
     await runInInjectionContext(this.injector, () => {
       const docRef = doc(this.firestore, `equipos/${id}`);
       return deleteDoc(docRef);

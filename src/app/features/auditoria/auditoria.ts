@@ -1,9 +1,14 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { AuditoriaService } from '../../core/services/auditoria';
 
 @Component({
-  imports: [],
   selector: 'app-auditoria',
-  styleUrl: './auditoria.css',
+  standalone: true,
+  imports: [DatePipe],
   templateUrl: './auditoria.html',
+  styleUrl: './auditoria.css'
 })
-export class Auditoria {}
+export class Auditoria {
+  auditoriaService = inject(AuditoriaService);
+}

@@ -1,0 +1,86 @@
+.welcome-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+h1 { margin: 0; font-size: 1.5rem; color: #0f172a; }
+.subtitle { margin: 0.25rem 0 0; color: #64748b; font-size: 0.9rem; }
+
+.quick-actions { display: flex; gap: 0.65rem; }
+
+.btn-primary {
+  background: #2563eb;
+  color: #fff;
+  text-decoration: none;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.btn-secondary {
+  background: #0f172a;
+  color: #fff;
+  text-decoration: none;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.kpi-card {
+  background: #fff;
+  padding: 1.25rem;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  border-left: 4px solid #64748b;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.border-green { border-left-color: #16a34a; }
+.border-blue { border-left-color: #2563eb; }
+.border-amber { border-left-color: #d97706; }
+.border-red { border-left-color: #dc2626; }
+
+.kpi-label { font-size: 0.85rem; color: #64748b; font-weight: 600; }
+.kpi-value { font-size: 1.75rem; color: #0f172a; }
+.text-green { color: #16a34a; }
+.text-blue { color: #2563eb; }
+.text-amber { color: #d97706; }
+.text-red { color: #dc2626; }
+
+.recent-card {
+  background: #fff;
+  padding: 1.25rem;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  overflow-x: auto;
+}
+
+.recent-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.recent-header h2 { margin: 0; font-size: 1.1rem; color: #0f172a; }
+.recent-header a { color: #2563eb; text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+th { background: #f8fafc; padding: 0.75rem; color: #475569; border-bottom: 1px solid #e2e8f0; }
+td { padding: 0.75rem; border-bottom: 1px solid #f1f5f9; }
+.empty { text-align: center; color: #64748b; padding: 1.5rem; }

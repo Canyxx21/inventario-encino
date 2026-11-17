@@ -1,1 +1,33 @@
-<p>auditoria works!</p>
+<h1>Bitácora de Auditoría</h1>
+<p class="subtitle">Historial de movimientos realizados en el inventario</p>
+
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha y Hora</th>
+        <th>Acción</th>
+        <th>Equipo / ID</th>
+        <th>Detalle</th>
+        <th>Usuario</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (reg of auditoriaService.registros(); track reg.id) {
+        <tr>
+          <td>{{ reg.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <span class="badge" [attr.data-accion]="reg.accion">{{ reg.accion }}</span>
+          </td>
+          <td><strong>{{ reg.codigoEquipo }}</strong></td>
+          <td>{{ reg.detalle }}</td>
+          <td>{{ reg.usuarioEmail }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="empty">Aún no hay movimientos registrados.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

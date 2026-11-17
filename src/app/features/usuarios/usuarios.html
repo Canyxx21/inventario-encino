@@ -1,1 +1,53 @@
-<p>usuarios works!</p>
+<h1>Administración de Usuarios</h1>
+<p class="subtitle">Asigna roles y controla el acceso al sistema</p>
+
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Correo Electrónico</th>
+        <th>Rol</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (u of usuarios(); track u.uid) {
+        <tr>
+          <td><strong>{{ u.nombre }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td>
+            <select
+              [value]="u.rol"
+              [disabled]="u.uid === authService.usuarioActual()?.uid"
+              (change)="cambiarRol(u.uid, $any($event.target).value)"
+            >
+              @for (r of roles; track r) {
+                <option [value]="r">{{ r }}</option>
+              }
+            </select>
+          </td>
+          <td>
+            <span class="badge" [class.activo]="u.activo">
+              {{ u.activo ? 'Activo' : 'Suspendido' }}
+            </span>
+          </td>
+          <td>
+            @if (u.uid !== authService.usuarioActual()?.uid) {
+              <button
+                type="button"
+                class="btn-toggle"
+                (click)="toggleActivo(u)"
+              >
+                {{ u.activo ? 'Desactivar' : 'Activar' }}
+              </button>
+            } @else {
+              <span class="self-tag">(Tu cuenta)</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

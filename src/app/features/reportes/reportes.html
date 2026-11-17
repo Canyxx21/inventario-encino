@@ -1,1 +1,70 @@
-<p>reportes works!</p>
+<div class="page-header">
+  <div>
+    <h1>Reportes de Inventario</h1>
+    <p class="subtitle">Filtra los activos de TI y expórtalos a Microsoft Excel</p>
+  </div>
+
+  <button
+    type="button"
+    class="btn-primary"
+    [disabled]="datosReporte().length === 0"
+    (click)="descargarReporte()"
+  >
+    📊 Exportar a Excel ({{ datosReporte().length }})
+  </button>
+</div>
+
+<div class="filters-bar">
+  <div class="filter-group">
+    <label>Filtrar por Tipo:</label>
+    <select [value]="filtroTipo()" (change)="filtroTipo.set($any($event.target).value)">
+      <option value="Todos">Todos los tipos</option>
+      @for (t of tipos; track t) {
+        <option [value]="t">{{ t }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Filtrar por Estado:</label>
+    <select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)">
+      <option value="Todos">Todos los estados</option>
+      @for (e of estados; track e) {
+        <option [value]="e">{{ e }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Tipo</th>
+        <th>Marca / Modelo</th>
+        <th>Serie</th>
+        <th>Ubicación</th>
+        <th>Responsable</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (eq of datosReporte(); track eq.id) {
+        <tr>
+          <td><strong>{{ eq.codigo }}</strong></td>
+          <td>{{ eq.tipo }}</td>
+          <td>{{ eq.marca }} {{ eq.modelo }}</td>
+          <td>{{ eq.serie }}</td>
+          <td>{{ eq.ubicacion }}</td>
+          <td>{{ eq.responsable }}</td>
+          <td>{{ eq.estado }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="empty">No hay registros para exportar con estos filtros.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

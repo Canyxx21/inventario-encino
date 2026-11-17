@@ -1,1 +1,74 @@
-<p>escaner works!</p>
+<div class="scanner-container">
+  <h1>Escáner de Equipos TI</h1>
+  <p class="subtitle">Escanea la etiqueta QR con la cámara o utiliza un lector de códigos</p>
+
+  <div class="scanner-card">
+    <div id="qr-reader" [class.hidden]="!camaraActiva()"></div>
+
+    <div class="controls">
+      @if (!camaraActiva()) {
+        <button type="button" class="btn-primary" (click)="iniciarCamara()">
+          📷 Activar Cámara
+        </button>
+      } @else {
+        <button type="button" class="btn-danger" (click)="detenerCamara()">
+          Detener Cámara
+        </button>
+      }
+    </div>
+
+    @if (errorCamara()) {
+      <div class="alert-error">{{ errorCamara() }}</div>
+    }
+
+    <div class="manual-box">
+      <label for="codigoManual">O ingresa / escanea el código manualmente:</label>
+      <div class="manual-row">
+        <input
+          id="codigoManual"
+          #inputCodigo
+          type="text"
+          placeholder="Ej. ENC-TI-001"
+          (keyup.enter)="buscarPorCodigo(inputCodigo.value)"
+        />
+        <button type="button" class="btn-secondary" (click)="buscarPorCodigo(inputCodigo.value)">
+          Buscar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (codigoDetectado(); as code) {
+    <div class="result-card">
+      @if (equipoEncontrado(); as eq) {
+        <div class="result-header">
+          <div>
+            <span class="badge-ok">Equipo localizado</span>
+            <h2>{{ eq.codigo }} — {{ eq.marca }} {{ eq.modelo }}</h2>
+          </div>
+          @if (authService.tieneRol(['admin', 'tecnico'])) {
+            <a [routerLink]="['/equipos/editar', eq.id]" class="btn-primary">Editar Equipo</a>
+          }
+        </div>
+
+        <div class="specs-grid">
+          <div><strong>Tipo:</strong> {{ eq.tipo }}</div>
+          <div><strong>N° Serie:</strong> {{ eq.serie }}</div>
+          <div><strong>Estado:</strong> {{ eq.estado }}</div>
+          <div><strong>Ubicación:</strong> {{ eq.ubicacion }}</div>
+          <div><strong>Responsable:</strong> {{ eq.responsable }}</div>
+          @if (eq.notas) {
+            <div class="full"><strong>Notas:</strong> {{ eq.notas }}</div>
+          }
+        </div>
+      } @else {
+        <div class="not-found">
+          <p>No existe ningún equipo registrado con el código <strong>{{ code }}</strong>.</p>
+          @if (authService.tieneRol(['admin', 'tecnico'])) {
+            <a routerLink="/equipos/nuevo" class="btn-primary">+ Registrar este equipo</a>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

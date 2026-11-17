@@ -1,1 +1,71 @@
-<p>inicio works!</p>
+<div class="dashboard">
+  <div class="welcome-header">
+    <div>
+      <h1>Bienvenido, {{ authService.usuarioActual()?.nombre }}</h1>
+      <p class="subtitle">Resumen general del inventario de TI</p>
+    </div>
+    <div class="quick-actions">
+      <a routerLink="/escaner" class="btn-secondary">📷 Escanear QR</a>
+      @if (authService.tieneRol(['admin', 'tecnico'])) {
+        <a routerLink="/equipos/nuevo" class="btn-primary">+ Nuevo Equipo</a>
+      }
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Total Equipos</span>
+      <strong class="kpi-value">{{ stats().total }}</strong>
+    </div>
+    <div class="kpi-card border-green">
+      <span class="kpi-label">Activos</span>
+      <strong class="kpi-value text-green">{{ stats().activos }}</strong>
+    </div>
+    <div class="kpi-card border-blue">
+      <span class="kpi-label">Disponibles</span>
+      <strong class="kpi-value text-blue">{{ stats().disponibles }}</strong>
+    </div>
+    <div class="kpi-card border-amber">
+      <span class="kpi-label">En Reparación</span>
+      <strong class="kpi-value text-amber">{{ stats().reparacion }}</strong>
+    </div>
+    <div class="kpi-card border-red">
+      <span class="kpi-label">De Baja</span>
+      <strong class="kpi-value text-red">{{ stats().bajas }}</strong>
+    </div>
+  </div>
+
+  <div class="recent-card">
+    <div class="recent-header">
+      <h2>Últimos equipos registrados</h2>
+      <a routerLink="/equipos">Ver todos →</a>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Equipo</th>
+          <th>Ubicación</th>
+          <th>Responsable</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (eq of recientes(); track eq.id) {
+          <tr>
+            <td><strong>{{ eq.codigo }}</strong></td>
+            <td>{{ eq.tipo }} · {{ eq.marca }} {{ eq.modelo }}</td>
+            <td>{{ eq.ubicacion }}</td>
+            <td>{{ eq.responsable }}</td>
+            <td>{{ eq.estado }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty">Aún no hay equipos registrados.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,1 +1,58 @@
-<p>importar works!</p>
+<div class="import-container">
+  <div class="page-header">
+    <div>
+      <h1>Importar Inventario desde Excel</h1>
+      <p class="subtitle">Carga múltiples equipos a Firestore usando una hoja de cálculo (.xlsx o .csv)</p>
+    </div>
+    <button type="button" class="btn-secondary" (click)="excelService.descargarPlantilla()">
+      📥 Descargar Plantilla Excel
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="instructions">
+      <strong>Columnas requeridas en tu archivo:</strong>
+      <p><code>Codigo</code>, <code>Tipo</code>, <code>Marca</code>, <code>Modelo</code>, <code>Serie</code>, <code>Ubicacion</code>, <code>Responsable</code>, <code>Estado</code> y <code>Notas</code>.</p>
+    </div>
+
+    <div class="upload-box">
+      <input
+        type="file"
+        accept=".xlsx, .xls, .csv"
+        (change)="onFileChange($event)"
+      />
+      @if (archivoSeleccionado(); as file) {
+        <p class="file-name">Archivo listo: <strong>{{ file.name }}</strong></p>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="!archivoSeleccionado() || procesando()"
+      (click)="procesarImportacion()"
+    >
+      {{ procesando() ? 'Importando registros...' : 'Iniciar Importación' }}
+    </button>
+  </div>
+
+  @if (resultado(); as res) {
+    <div class="result-card">
+      <h3>Resumen de importación</h3>
+      <p class="success-msg">✅ Equipos registrados correctamente: <strong>{{ res.exitosos }}</strong></p>
+
+      @if (res.errores.length > 0) {
+        <div class="errors-box">
+          <strong>⚠️ Filas omitidas o con error ({{ res.errores.length }}):</strong>
+          <ul>
+            @for (err of res.errores; track $index) {
+              <li>{{ err }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <a routerLink="/equipos" class="btn-link">Ir a la lista de equipos →</a>
+    </div>
+  }
+</div>
