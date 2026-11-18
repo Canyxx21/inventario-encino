@@ -11,6 +11,7 @@
         <a
           [routerLink]="item.ruta"
           routerLinkActive="activo"
+          [routerLinkActiveOptions]="{ exact: item.ruta === '/inicio' }"
           (click)="cerrarMenuMovil()"
           class="nav-link"
         >
@@ -20,7 +21,7 @@
     </nav>
 
     <div class="sidebar-footer">
-      <!-- Botón de Modo Oscuro visible en PC y Móvil -->
+      <!-- Botón de Modo Oscuro -->
       <button type="button" class="btn-theme" (click)="toggleDarkMode()">
         {{ isDarkMode() ? '☀️ Modo Claro' : '🌙 Modo Oscuro' }}
       </button>

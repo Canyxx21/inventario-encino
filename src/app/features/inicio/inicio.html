@@ -2,7 +2,7 @@
   <div class="welcome-header">
     <div>
       <h1>Bienvenido, {{ authService.usuarioActual()?.nombre }}</h1>
-      <p class="subtitle">Resumen general del inventario de TI</p>
+      <p class="subtitle">Resumen general y analíticas del inventario de TI</p>
     </div>
     <div class="quick-actions">
       <a routerLink="/escaner" class="btn-secondary">📷 Escanear QR</a>
@@ -32,6 +32,22 @@
     <div class="kpi-card border-red">
       <span class="kpi-label">De Baja</span>
       <strong class="kpi-value text-red">{{ stats().bajas }}</strong>
+    </div>
+  </div>
+
+  <!-- Sección de Gráficas Chart.js -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Estado de los Equipos</h3>
+      <div class="chart-container">
+        <canvas #graficaEstados></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>Distribución por Tipo de Equipo</h3>
+      <div class="chart-container">
+        <canvas #graficaTipos></canvas>
+      </div>
     </div>
   </div>
 

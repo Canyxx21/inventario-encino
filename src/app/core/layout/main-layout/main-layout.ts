@@ -1,13 +1,6 @@
-import { Component, inject, computed, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, inject, signal, computed } from '@angular/core';
+import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../services/auth';
-import { RolUsuario } from '../../models/usuario.model';
-
-interface MenuItem {
-  ruta: string;
-  etiqueta: string;
-  roles: RolUsuario[];
-}
 
 @Component({
   selector: 'app-main-layout',
@@ -20,25 +13,13 @@ export class MainLayout {
   authService = inject(AuthService);
 
   menuAbierto = signal(false);
+  isDarkMode = signal<boolean>(localStorage.getItem('theme') === 'dark');
 
-  private readonly itemsMenu: MenuItem[] = [
-    { ruta: '/inicio', etiqueta: 'Inicio', roles: ['admin', 'tecnico', 'consulta'] },
-    { ruta: '/equipos', etiqueta: 'Equipos', roles: ['admin', 'tecnico', 'consulta'] },
-    { ruta: '/escaner', etiqueta: 'Escáner QR', roles: ['admin', 'tecnico', 'consulta'] },
-    { ruta: '/etiquetas', etiqueta: 'Etiquetas', roles: ['admin', 'tecnico'] },
-    { ruta: '/importar', etiqueta: 'Importar Excel', roles: ['admin', 'tecnico'] },
-    { ruta: '/reportes', etiqueta: 'Reportes', roles: ['admin', 'tecnico', 'consulta'] },
-    { ruta: '/auditoria', etiqueta: 'Auditoría', roles: ['admin'] },
-    { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin'] },
-    { ruta: '/careo', etiqueta: 'Careo', roles: ['admin','tecnico'] }
-  ];
-
-  // Filtra automáticamente los módulos permitidos para el rol conectado
-  menuVisible = computed(() => {
-    const rol = this.authService.rolActual();
-    if (!rol) return [];
-    return this.itemsMenu.filter(item => item.roles.includes(rol));
-  });
+  constructor() {
+    if (this.isDarkMode()) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  }
 
   toggleMenu(): void {
     this.menuAbierto.update(v => !v);
@@ -47,25 +28,48 @@ export class MainLayout {
   cerrarMenuMovil(): void {
     this.menuAbierto.set(false);
   }
-isDarkMode = signal<boolean>(localStorage.getItem('theme') === 'dark');
 
-constructor() {
-  if (this.isDarkMode()) {
-    document.documentElement.setAttribute('data-theme', 'dark');
+  toggleDarkMode(): void {
+    this.isDarkMode.update(v => {
+      const nuevoValor = !v;
+      if (nuevoValor) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem('theme', 'light');
+      }
+      return nuevoValor;
+    });
   }
-}
 
-toggleDarkMode(): void {
-  this.isDarkMode.update(v => {
-    const nuevoValor = !v;
-    if (nuevoValor) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-      localStorage.setItem('theme', 'light');
+  menuVisible = computed(() => {
+    const rol = this.authService.usuarioActual()?.rol;
+    
+    const items = [
+      { ruta: '/inicio', etiqueta: '🏠 Inicio' },
+      { ruta: '/equipos', etiqueta: '💻 Equipos TI' },
+      { ruta: '/escaner', etiqueta: '📷 Escáner QR' },
+      { ruta: '/reportes', etiqueta: '📊 Reportes Excel' }
+    ];
+
+    // Opciones exclusivas para Administrador y Técnico
+    if (rol === 'admin' || rol === 'tecnico') {
+      items.push(
+        { ruta: '/etiquetas', etiqueta: '🏷️ Etiquetas QR' },
+        { ruta: '/importar', etiqueta: '📥 Importar Excel' },
+        { ruta: '/careo', etiqueta: '🔍 Careo de Inventarios' }
+      );
     }
-    return nuevoValor;
+
+    // Opciones exclusivas para Administrador
+    if (rol === 'admin') {
+      items.push(
+        { ruta: '/auditoria', etiqueta: '📋 Bitácora Auditoría' },
+        { ruta: '/usuarios', etiqueta: '👥 Gestión de Usuarios' }
+      );
+    }
+
+    return items;
   });
-}
 }
