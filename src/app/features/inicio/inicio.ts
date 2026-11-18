@@ -84,7 +84,18 @@ export class Inicio implements AfterViewInit {
     }
 
     // 3. Gráfica de Tipos de Equipo (Barras)
-    const tiposList = ['Laptop', 'PC Escritorio', 'Monitor', 'Impresora', 'Red / Switch', 'Teléfono', 'Otro'];
+    const tiposList = ['Laptop',
+    'PC Escritorio',
+    'Monitor',
+    'Ipads',
+    'Televisor',
+    'Bocina',
+    'Microfono',
+    'Camara',
+    'Impresora',
+    'Red / Switch',
+    'Teléfono',
+    'Otro'];
     const tiposCount = tiposList.map(tipo => equipos.filter(e => e.tipo === tipo).length);
 
     if (this.graficaTiposRef) {

@@ -18,7 +18,18 @@ export class Reportes {
   filtroEstado = signal<EstadoEquipo | 'Todos'>('Todos');
 
   readonly tipos: TipoEquipo[] = [
-    'Laptop', 'PC Escritorio', 'Monitor', 'Impresora', 'Red / Switch', 'Teléfono', 'Otro'
+    'Laptop',
+    'PC Escritorio',
+    'Monitor',
+    'Ipads',
+    'Televisor',
+    'Bocina',
+    'Microfono',
+    'Camara',
+    'Impresora',
+    'Red / Switch',
+    'Teléfono',
+    'Otro'
   ];
 
   readonly estados: EstadoEquipo[] = ['Activo', 'Disponible', 'En reparación', 'Baja'];
@@ -35,10 +46,6 @@ export class Reportes {
   });
 
   descargarReporte(): void {
-    const fecha = new Date().toISOString().slice(0, 10);
-    this.excelService.exportarEquipos(
-      this.datosReporte(),
-      `Reporte_Inventario_${fecha}.xlsx`
-    );
+    this.excelService.exportarInventario(this.datosReporte());
   }
 }

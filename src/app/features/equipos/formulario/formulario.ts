@@ -43,7 +43,7 @@ export class Formulario implements OnInit {
   ];
 
   form = this.fb.nonNullable.group({
-    codigo: ['', Validators.required],
+    codigo: [''],
     tipo: ['Laptop' as TipoEquipo, Validators.required],
     marca: ['', Validators.required],
     modelo: ['', Validators.required],

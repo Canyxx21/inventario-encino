@@ -2,12 +2,11 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { EquiposService } from '../../core/services/equipos';
 import { Equipo } from '../../core/models/equipo.model';
-import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-escaner',
   standalone: true,
-  imports: [RouterLink],
+  imports: [],
   templateUrl: './escaner.html',
   styleUrl: './escaner.css'
 })
@@ -30,13 +29,13 @@ export class Escaner implements OnInit, OnDestroy {
   private iniciarScanner(): void {
     try {
       this.html5QrcodeScanner = new Html5QrcodeScanner(
-        "reader",
+        'reader',
         { fps: 10, qrbox: { width: 250, height: 250 } },
         false
       );
       this.html5QrcodeScanner.render(
         (decodedText) => this.onScanSuccess(decodedText),
-        (errorMessage) => { /* Ignorar errores de escaneo continuo por fotograma */ }
+        () => { /* Ignorar errores de escaneo continuo por fotograma */ }
       );
     } catch (e) {
       console.error('Error al iniciar el escáner:', e);
@@ -46,7 +45,7 @@ export class Escaner implements OnInit, OnDestroy {
   private detenerScanner(): void {
     if (this.html5QrcodeScanner) {
       this.html5QrcodeScanner.clear().catch(error => {
-        console.error("Fallo al limpiar el escáner:", error);
+        console.error('Fallo al limpiar el escáner:', error);
       });
     }
   }
