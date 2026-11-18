@@ -1,74 +1,38 @@
-<div class="scanner-container">
-  <h1>Escáner de Equipos TI</h1>
-  <p class="subtitle">Escanea la etiqueta QR con la cámara o utiliza un lector de códigos</p>
-
-  <div class="scanner-card">
-    <div id="qr-reader" [class.hidden]="!camaraActiva()"></div>
-
-    <div class="controls">
-      @if (!camaraActiva()) {
-        <button type="button" class="btn-primary" (click)="iniciarCamara()">
-          📷 Activar Cámara
-        </button>
-      } @else {
-        <button type="button" class="btn-danger" (click)="detenerCamara()">
-          Detener Cámara
-        </button>
-      }
-    </div>
-
-    @if (errorCamara()) {
-      <div class="alert-error">{{ errorCamara() }}</div>
-    }
-
-    <div class="manual-box">
-      <label for="codigoManual">O ingresa / escanea el código manualmente:</label>
-      <div class="manual-row">
-        <input
-          id="codigoManual"
-          #inputCodigo
-          type="text"
-          placeholder="Ej. ENC-TI-001"
-          (keyup.enter)="buscarPorCodigo(inputCodigo.value)"
-        />
-        <button type="button" class="btn-secondary" (click)="buscarPorCodigo(inputCodigo.value)">
-          Buscar
-        </button>
-      </div>
-    </div>
+<div class="escaner-container">
+  <div class="page-header">
+    <h1>Escáner de Códigos QR</h1>
+    <p class="subtitle">Apunta con la cámara al código de la etiqueta del equipo</p>
   </div>
 
-  @if (codigoDetectado(); as code) {
-    <div class="result-card">
-      @if (equipoEncontrado(); as eq) {
-        <div class="result-header">
-          <div>
-            <span class="badge-ok">Equipo localizado</span>
-            <h2>{{ eq.codigo }} — {{ eq.marca }} {{ eq.modelo }}</h2>
-          </div>
-          @if (authService.tieneRol(['admin', 'tecnico'])) {
-            <a [routerLink]="['/equipos/editar', eq.id]" class="btn-primary">Editar Equipo</a>
-          }
-        </div>
+  <div class="scanner-card">
+    <div id="reader"></div>
+  </div>
 
-        <div class="specs-grid">
-          <div><strong>Tipo:</strong> {{ eq.tipo }}</div>
-          <div><strong>N° Serie:</strong> {{ eq.serie }}</div>
-          <div><strong>Estado:</strong> {{ eq.estado }}</div>
-          <div><strong>Ubicación:</strong> {{ eq.ubicacion }}</div>
-          <div><strong>Responsable:</strong> {{ eq.responsable }}</div>
-          @if (eq.notas) {
-            <div class="full"><strong>Notas:</strong> {{ eq.notas }}</div>
-          }
+  @if (resultadoBusqueda(); as res) {
+    @if (res.encontrado && res.equipo; as eq) {
+      <div class="alert-box success">
+        <div class="alert-icon">✅</div>
+        <div class="alert-content">
+          <h3>¡Equipo Encontrado y Localizado!</h3>
+          <p><strong>Código:</strong> {{ eq.codigo }}</p>
+          <p><strong>Tipo / Modelo:</strong> {{ eq.tipo }} — {{ eq.marca }} {{ eq.modelo }}</p>
+          <p><strong>Número de Serie:</strong> {{ eq.serie }}</p>
+          <p><strong>Ubicación registrada:</strong> {{ eq.ubicacion }}</p>
+          <p><strong>Responsable:</strong> {{ eq.responsable }}</p>
+          <p><strong>Estado actual:</strong> <span class="badge">{{ eq.estado }}</span></p>
         </div>
-      } @else {
-        <div class="not-found">
-          <p>No existe ningún equipo registrado con el código <strong>{{ code }}</strong>.</p>
-          @if (authService.tieneRol(['admin', 'tecnico'])) {
-            <a routerLink="/equipos/nuevo" class="btn-primary">+ Registrar este equipo</a>
-          }
+        <button type="button" class="btn-action" (click)="limpiarAlerta()">Escanear Siguiente</button>
+      </div>
+    } @else {
+      <div class="alert-box error">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-content">
+          <h3>¡Irregularidad Detectada: Equipo No Encontrado!</h3>
+          <p>El código escaneado <strong>{{ res.codigoLeido }}</strong> no existe en la base de datos actual de Firestore.</p>
+          <p class="sub-text">Podría tratarse de un equipo no registrado, de baja o ajeno a la institución.</p>
         </div>
-      }
-    </div>
+        <button type="button" class="btn-action error-btn" (click)="limpiarAlerta()">Intentar de Nuevo</button>
+      </div>
+    }
   }
 </div>

@@ -70,19 +70,36 @@ private auditoria = inject(AuditoriaService);
   }
 
   async crear(equipo: Omit<Equipo, 'id'>): Promise<string> {
-    await this.auditoria.registrar('CREAR', equipo.codigo.trim().toUpperCase(), `Registró ${equipo.tipo} ${equipo.marca} ${equipo.modelo}`);
-    const ahora = new Date().toISOString();
-    const docRef = await runInInjectionContext(this.injector, () => {
-      const ref = collection(this.firestore, 'equipos');
-      return addDoc(ref, {
-        ...equipo,
-        codigo: equipo.codigo.trim().toUpperCase(),
-        fechaRegistro: ahora,
-        ultimaActualizacion: ahora
-      });
-    });
-    return docRef.id;
+  const ahora = new Date().toISOString();
+  
+  // Si no trae código o viene vacío, lo generamos en automático
+  let codigoFinal = equipo.codigo ? equipo.codigo.trim().toUpperCase() : '';
+  if (!codigoFinal) {
+    const totalActual = this.equiposState().length + 1;
+    codigoFinal = `ENC-TI-${String(totalActual).padStart(3, '0')}`;
+    
+    // Asegurar que no se repita si hubo eliminaciones
+    const existentes = new Set(this.equiposState().map(e => e.codigo));
+    let i = totalActual;
+    while (existentes.has(codigoFinal)) {
+      i++;
+      codigoFinal = `ENC-TI-${String(i).padStart(3, '0')}`;
+    }
   }
+
+  const docRef = await runInInjectionContext(this.injector, () => {
+    const ref = collection(this.firestore, 'equipos');
+    return addDoc(ref, {
+      ...equipo,
+      codigo: codigoFinal,
+      fechaRegistro: ahora,
+      ultimaActualizacion: ahora
+    });
+  });
+
+  await this.auditoria.registrar('CREAR', codigoFinal, `Registró automáticamente ${equipo.tipo} ${equipo.marca} ${equipo.modelo}`);
+  return docRef.id;
+}
 
   async actualizar(id: string, datos: Partial<Equipo>): Promise<void> {
     await this.auditoria.registrar('EDITAR', datos.codigo ?? id, 'Actualizó datos del equipo');

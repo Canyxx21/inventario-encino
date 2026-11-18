@@ -1,0 +1,116 @@
+<div class="careo-container">
+  <div class="page-header">
+    <h1>Careo de Inventarios y Auditoría</h1>
+    <p class="subtitle">Compara el inventario actual de Firestore frente a un corte pasado (ej. Diciembre vs. Enero)</p>
+  </div>
+
+  <div class="card upload-card">
+    <div class="instructions">
+      <strong>Instrucciones:</strong> Sube la hoja de Excel (.xlsx o .csv) del inventario anterior. El sistema cruzará los códigos de barras/QR de manera automática para reportar irregularidades de forma exacta.
+    </div>
+
+    <div class="file-drop">
+      <input type="file" accept=".xlsx, .xls, .csv" (change)="onFileChange($event)" />
+      @if (archivoNombre(); as nombre) {
+        <p class="file-info">📄 Archivo de corte cargado: <strong>{{ nombre }}</strong></p>
+      }
+    </div>
+  </div>
+
+  @if (procesando()) {
+    <p class="loading-text">Cruzando datos y calculando diferencias...</p>
+  }
+
+  @if (resultado(); as res) {
+    <div class="stats-grid">
+      <div class="stat-card match">
+        <span class="label">Coincidentes (Correctos)</span>
+        <strong class="value">{{ res.coincidentes.length }}</strong>
+      </div>
+      <div class="stat-card missing">
+        <span class="label">Faltantes (En sistema / No físico)</span>
+        <strong class="value">{{ res.faltantesEnFisico.length }}</strong>
+      </div>
+      <div class="stat-card surplus">
+        <span class="label">Sobrantes (En físico / No sistema)</span>
+        <strong class="value">{{ res.sobrantesEnFisico.length }}</strong>
+      </div>
+    </div>
+
+    <div class="actions-bar">
+      <button
+        type="button"
+        class="btn-export"
+        [disabled]="res.faltantesEnFisico.length === 0 && res.sobrantesEnFisico.length === 0"
+        (click)="exportarReporteIrregularidades()"
+      >
+        📥 Descargar Reporte de Irregularidades en Excel
+      </button>
+    </div>
+
+    <div class="details-section">
+      <h2>Detalle de Irregularidades Detectadas</h2>
+
+      @if (res.faltantesEnFisico.length > 0) {
+        <div class="table-card missing-box">
+          <h3>⚠️ Equipos Faltantes ({{ res.faltantesEnFisico.length }})</h3>
+          <p class="desc">Equipos que constan en Firestore pero que no aparecieron en el archivo de comparación.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Equipo</th>
+                <th>Ubicación</th>
+                <th>Responsable</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (eq of res.faltantesEnFisico; track eq.id) {
+                <tr>
+                  <td><strong>{{ eq.codigo }}</strong></td>
+                  <td>{{ eq.tipo }} · {{ eq.marca }} {{ eq.modelo }}</td>
+                  <td>{{ eq.ubicacion }}</td>
+                  <td>{{ eq.responsable }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (res.sobrantesEnFisico.length > 0) {
+        <div class="table-card surplus-box">
+          <h3>⚠️ Equipos Sobrantes ({{ res.sobrantesEnFisico.length }})</h3>
+          <p class="desc">Equipos que aparecen en el archivo físico pero no están registrados formalmente en Firestore.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Código en Archivo</th>
+                <th>Datos del Equipo</th>
+                <th>Ubicación</th>
+                <th>Responsable</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sob of res.sobrantesEnFisico; track sob.codigo) {
+                <tr>
+                  <td><strong>{{ sob.codigo }}</strong></td>
+                  <td>{{ sob.datosExtra['Tipo'] || 'N/D' }} · {{ sob.datosExtra['Marca'] }} {{ sob.datosExtra['Modelo'] }}</td>
+                  <td>{{ sob.datosExtra['Ubicacion'] || 'N/D' }}</td>
+                  <td>{{ sob.datosExtra['Responsable'] || 'N/D' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (res.faltantesEnFisico.length === 0 && res.sobrantesEnFisico.length === 0) {
+        <div class="perfect-match">
+          <h3>🎉 ¡Sin Irregularidades!</h3>
+          <p>El inventario físico coincide al 100% con el sistema actual.</p>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -1,9 +1,8 @@
-import { Component, inject, signal, OnDestroy } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Html5QrcodeScanner } from 'html5-qrcode';
 import { EquiposService } from '../../core/services/equipos';
-import { AuthService } from '../../core/services/auth';
 import { Equipo } from '../../core/models/equipo.model';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-escaner',
@@ -12,62 +11,67 @@ import { Equipo } from '../../core/models/equipo.model';
   templateUrl: './escaner.html',
   styleUrl: './escaner.css'
 })
-export class Escaner implements OnDestroy {
+export class Escaner implements OnInit, OnDestroy {
   private equiposService = inject(EquiposService);
-  authService = inject(AuthService);
+  private html5QrcodeScanner: Html5QrcodeScanner | null = null;
 
-  private scanner: Html5Qrcode | null = null;
+  resultadoBusqueda = signal<{ encontrado: boolean; equipo?: Equipo; codigoLeido: string } | null>(null);
 
-  camaraActiva = signal(false);
-  codigoDetectado = signal<string | null>(null);
-  equipoEncontrado = signal<Equipo | null>(null);
-  errorCamara = signal<string | null>(null);
-
-  async iniciarCamara(): Promise<void> {
-    this.errorCamara.set(null);
-    this.equipoEncontrado.set(null);
-    this.codigoDetectado.set(null);
-
-    try {
-      this.scanner = new Html5Qrcode('qr-reader');
-      this.camaraActiva.set(true);
-
-      await this.scanner.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
-        (textoDecodificado) => {
-          this.buscarPorCodigo(textoDecodificado);
-          this.detenerCamara();
-        },
-        () => {}
-      );
-    } catch {
-      this.camaraActiva.set(false);
-      this.errorCamara.set('No se pudo acceder a la cámara. Verifica los permisos del navegador o usa el ingreso manual.');
-    }
-  }
-
-  async detenerCamara(): Promise<void> {
-    if (this.scanner && this.camaraActiva()) {
-      await this.scanner.stop();
-      this.scanner.clear();
-      this.camaraActiva.set(false);
-    }
-  }
-
-  buscarPorCodigo(valor: string): void {
-    const limpio = valor.trim().toUpperCase();
-    if (!limpio) return;
-
-    this.codigoDetectado.set(limpio);
-    const encontrado = this.equiposService
-      .equipos()
-      .find(e => e.codigo.toUpperCase() === limpio || e.serie.toUpperCase() === limpio);
-
-    this.equipoEncontrado.set(encontrado ?? null);
+  ngOnInit(): void {
+    setTimeout(() => {
+      this.iniciarScanner();
+    }, 300);
   }
 
   ngOnDestroy(): void {
-    this.detenerCamara();
+    this.detenerScanner();
+  }
+
+  private iniciarScanner(): void {
+    try {
+      this.html5QrcodeScanner = new Html5QrcodeScanner(
+        "reader",
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        false
+      );
+      this.html5QrcodeScanner.render(
+        (decodedText) => this.onScanSuccess(decodedText),
+        (errorMessage) => { /* Ignorar errores de escaneo continuo por fotograma */ }
+      );
+    } catch (e) {
+      console.error('Error al iniciar el escáner:', e);
+    }
+  }
+
+  private detenerScanner(): void {
+    if (this.html5QrcodeScanner) {
+      this.html5QrcodeScanner.clear().catch(error => {
+        console.error("Fallo al limpiar el escáner:", error);
+      });
+    }
+  }
+
+  onScanSuccess(decodedText: string): void {
+    const limpio = decodedText.trim().toUpperCase();
+    const encontrada = this.equiposService.equipos().find(
+      e => e.codigo.toUpperCase() === limpio
+    );
+
+    if (encontrada) {
+      this.resultadoBusqueda.set({
+        encontrado: true,
+        equipo: encontrada,
+        codigoLeido: limpio
+      });
+    } else {
+      this.resultadoBusqueda.set({
+        encontrado: false,
+        codigoLeido: limpio
+      });
+    }
+  }
+
+  limpiarAlerta(): void {
+    this.resultadoBusqueda.set(null);
   }
 }

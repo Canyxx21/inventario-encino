@@ -58,6 +58,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reportes/reportes').then(m => m.Reportes)
       },
       {
+        path: 'careo',
+        canActivate: [roleGuard(['admin', 'tecnico'])],
+        loadComponent: () => import('./features/careo/careo').then(m => m.Careo)
+      },
+      {
         path: 'auditoria',
         canActivate: [roleGuard(['admin'])],
         loadComponent: () => import('./features/auditoria/auditoria').then(m => m.Auditoria)

@@ -29,7 +29,8 @@ export class MainLayout {
     { ruta: '/importar', etiqueta: 'Importar Excel', roles: ['admin', 'tecnico'] },
     { ruta: '/reportes', etiqueta: 'Reportes', roles: ['admin', 'tecnico', 'consulta'] },
     { ruta: '/auditoria', etiqueta: 'Auditoría', roles: ['admin'] },
-    { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin'] }
+    { ruta: '/usuarios', etiqueta: 'Usuarios', roles: ['admin'] },
+    { ruta: '/careo', etiqueta: 'Careo', roles: ['admin','tecnico'] }
   ];
 
   // Filtra automáticamente los módulos permitidos para el rol conectado
