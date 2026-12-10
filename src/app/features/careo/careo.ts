@@ -23,6 +23,23 @@ export class Careo {
   procesando = signal(false);
   resultado = signal<ResultadoCareo | null>(null);
 
+  private normalizarClave(clave: string): string {
+    return clave
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  private obtenerValor(fila: Record<string, any>, posiblesClaves: string[]): string {
+    for (const [key, val] of Object.entries(fila)) {
+      if (posiblesClaves.includes(this.normalizarClave(key))) {
+        return String(val ?? '').trim();
+      }
+    }
+    return '';
+  }
+
   async onFileChange(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
@@ -38,33 +55,59 @@ export class Careo {
       const filas = XLSX.utils.sheet_to_json<Record<string, any>>(hoja);
 
       const codigosArchivo = new Map<string, any>();
-      filas.forEach(fila => {
-        const codigo = String(fila['Codigo'] ?? fila['codigo'] ?? '').trim().toUpperCase();
+      const seriesArchivo = new Map<string, any>();
+      const filasSinIdentificador: any[] = [];
+
+      filas.forEach((fila, idx) => {
+        const codigo = this.obtenerValor(fila, ['codigo', 'folio', 'etiqueta', 'id']).toUpperCase();
+        const serie = this.obtenerValor(fila, ['serie', 'no serie', 'n serie', 'numero de serie', 'serial']).toUpperCase();
+
         if (codigo) {
           codigosArchivo.set(codigo, fila);
+        } else if (serie && serie !== 'S/N' && serie !== 'N/A' && serie !== 'SIN SERIE') {
+          seriesArchivo.set(serie, fila);
+        } else {
+          filasSinIdentificador.push({ fila, idx: idx + 2 });
         }
       });
 
       const equiposSistema = this.equiposService.equipos();
       const coincidentes: Equipo[] = [];
       const faltantesEnFisico: Equipo[] = [];
-      const codigosProcesadosArchivo = new Set<string>();
+      const codigosProcesados = new Set<string>();
+      const seriesProcesadas = new Set<string>();
 
       equiposSistema.forEach(eq => {
-        const codUpper = eq.codigo.toUpperCase();
-        if (codigosArchivo.has(codUpper)) {
+        const codUpper = (eq.codigo || '').trim().toUpperCase();
+        const serieUpper = (eq.serie || '').trim().toUpperCase();
+
+        if (codUpper && codigosArchivo.has(codUpper)) {
           coincidentes.push(eq);
-          codigosProcesadosArchivo.add(codUpper);
+          codigosProcesados.add(codUpper);
+        } else if (serieUpper && serieUpper !== 'S/N' && seriesArchivo.has(serieUpper)) {
+          coincidentes.push(eq);
+          seriesProcesadas.add(serieUpper);
         } else {
           faltantesEnFisico.push(eq);
         }
       });
 
       const sobrantesEnFisico: { codigo: string; datosExtra: any }[] = [];
+
       codigosArchivo.forEach((datos, codigo) => {
-        if (!codigosProcesadosArchivo.has(codigo)) {
+        if (!codigosProcesados.has(codigo)) {
           sobrantesEnFisico.push({ codigo, datosExtra: datos });
         }
+      });
+
+      seriesArchivo.forEach((datos, serie) => {
+        if (!seriesProcesadas.has(serie)) {
+          sobrantesEnFisico.push({ codigo: `S/N: ${serie}`, datosExtra: datos });
+        }
+      });
+
+      filasSinIdentificador.forEach(({ fila, idx }) => {
+        sobrantesEnFisico.push({ codigo: `Fila ${idx} (Sin código/serie)`, datosExtra: fila });
       });
 
       this.resultado.set({
@@ -85,13 +128,14 @@ export class Careo {
     if (!res) return;
 
     const filasReporte: any[] = [];
-    
+
     res.faltantesEnFisico.forEach(eq => {
       filasReporte.push({
         Estatus_Irregularidad: 'FALTANTE (Registrado en sistema, ausente en físico/pasado)',
         Codigo: eq.codigo,
         Tipo: eq.tipo,
         MarcaModelo: `${eq.marca} ${eq.modelo}`,
+        Serie: eq.serie,
         UbicacionSistema: eq.ubicacion,
         Responsable: eq.responsable
       });
@@ -101,10 +145,11 @@ export class Careo {
       filasReporte.push({
         Estatus_Irregularidad: 'SOBRANTE (En físico/pasado, no registrado en sistema)',
         Codigo: sob.codigo,
-        Tipo: sob.datosExtra['Tipo'] ?? 'N/D',
-        MarcaModelo: `${sob.datosExtra['Marca'] ?? ''} ${sob.datosExtra['Modelo'] ?? ''}`,
-        UbicacionSistema: sob.datosExtra['Ubicacion'] ?? 'N/D',
-        Responsable: sob.datosExtra['Responsable'] ?? 'N/D'
+        Tipo: this.obtenerValor(sob.datosExtra, ['tipo', 'equipo']) || 'N/D',
+        MarcaModelo: `${this.obtenerValor(sob.datosExtra, ['marca'])} ${this.obtenerValor(sob.datosExtra, ['modelo'])}`.trim() || 'N/D',
+        Serie: this.obtenerValor(sob.datosExtra, ['serie', 'numero de serie']) || 'N/D',
+        UbicacionSistema: this.obtenerValor(sob.datosExtra, ['ubicacion', 'departamento', 'area']) || 'N/D',
+        Responsable: this.obtenerValor(sob.datosExtra, ['responsable', 'usuario']) || 'N/D'
       });
     });
 
