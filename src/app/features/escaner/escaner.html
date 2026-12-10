@@ -1,38 +1,249 @@
-<div class="escaner-container">
-  <div class="page-header">
-    <h1>Escáner de Códigos QR</h1>
-    <p class="subtitle">Apunta con la cámara al código de la etiqueta del equipo</p>
+<div style="max-width: 1050px; margin: 0 auto; padding: 1rem;">
+  <!-- Encabezado y Controles de Recorrido -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="margin: 0; color: #0f172a;">📷 Escáner y Constatación Física</h1>
+      <p style="margin: 0.25rem 0 0 0; color: #64748b;">Escanea etiquetas QR en vivo para validar qué equipos están presentes, qué falta y qué perdió su etiqueta.</p>
+    </div>
+
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+      <button
+        type="button"
+        (click)="exportarResultadoRecorrido()"
+        style="background: #16a34a; color: white; border: none; padding: 0.6rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer;"
+      >
+        📊 Exportar Acta de Constatación
+      </button>
+      <button
+        type="button"
+        (click)="reiniciarRecorrido()"
+        style="background: #e2e8f0; color: #334155; border: none; padding: 0.6rem 0.9rem; border-radius: 6px; font-weight: 600; cursor: pointer;"
+      >
+        🔄 Nuevo Recorrido
+      </button>
+    </div>
   </div>
 
-  <div class="scanner-card">
-    <div id="reader"></div>
-  </div>
+  <!-- Selector de Salón / Ubicación + Barra de Progreso -->
+  <div class="card" style="padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; align-items: center;">
+    <div>
+      <label style="display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">
+        📍 Área / Salón a Constatar:
+      </label>
+      <select
+        [value]="ubicacionFiltro()"
+        (change)="ubicacionFiltro.set($any($event.target).value)"
+        style="width: 100%; padding: 0.55rem; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 600;"
+      >
+        <option value="TODAS">🌐 Todo el Inventario Activo ({{ equiposService.equipos().length }} registros)</option>
+        @for (ubi of ubicacionesDisponibles(); track ubi) {
+          <option [value]="ubi">{{ ubi }}</option>
+        }
+      </select>
+    </div>
 
-  @if (resultadoBusqueda(); as res) {
-    @if (res.encontrado && res.equipo; as eq) {
-      <div class="alert-box success">
-        <div class="alert-icon">✅</div>
-        <div class="alert-content">
-          <h3>¡Equipo Encontrado y Localizado!</h3>
-          <p><strong>Código:</strong> {{ eq.codigo }}</p>
-          <p><strong>Tipo / Modelo:</strong> {{ eq.tipo }} — {{ eq.marca }} {{ eq.modelo }}</p>
-          <p><strong>Número de Serie:</strong> {{ eq.serie }}</p>
-          <p><strong>Ubicación registrada:</strong> {{ eq.ubicacion }}</p>
-          <p><strong>Responsable:</strong> {{ eq.responsable }}</p>
-          <p><strong>Estado actual:</strong> <span class="badge">{{ eq.estado }}</span></p>
-        </div>
-        <button type="button" class="btn-action" (click)="limpiarAlerta()">Escanear Siguiente</button>
+    <div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 0.35rem;">
+        <span>Avance del recorrido:</span>
+        <span style="color: #0f766e;">{{ porcentajeAvance() }}% ({{ equiposEsperados().length - pendientes().length }} / {{ equiposEsperados().length }})</span>
       </div>
-    } @else {
-      <div class="alert-box error">
-        <div class="alert-icon">⚠️</div>
-        <div class="alert-content">
-          <h3>¡Irregularidad Detectada: Equipo No Encontrado!</h3>
-          <p>El código escaneado <strong>{{ res.codigoLeido }}</strong> no existe en la base de datos actual de Firestore.</p>
-          <p class="sub-text">Podría tratarse de un equipo no registrado, de baja o ajeno a la institución.</p>
-        </div>
-        <button type="button" class="btn-action error-btn" (click)="limpiarAlerta()">Intentar de Nuevo</button>
+      <div style="width: 100%; height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+        <div
+          [style.width.%]="porcentajeAvance()"
+          style="height: 100%; background: #0f766e; transition: width 0.3s ease;"
+        ></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cámara + Banner de última lectura -->
+  <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem; text-align: center;">
+    <div id="reader" style="max-width: 420px; margin: 0 auto;"></div>
+
+    @if (ultimoEvento(); as ev) {
+      <div
+        [style.background]="ev.tipo === 'ok' ? '#dcfce7' : ev.tipo === 'warn' ? '#fef3c7' : '#fee2e2'"
+        [style.color]="ev.tipo === 'ok' ? '#166534' : ev.tipo === 'warn' ? '#92400e' : '#991b1b'"
+        [style.border-color]="ev.tipo === 'ok' ? '#86efac' : ev.tipo === 'warn' ? '#fcd34d' : '#fca5a5'"
+        style="margin-top: 1rem; padding: 0.85rem 1rem; border-radius: 8px; border: 1px solid; font-weight: 700; font-size: 1rem;"
+      >
+        {{ ev.mensaje }}
       </div>
     }
+  </div>
+
+  <!-- Pestañas de Auditoría en Vivo -->
+  <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+    <button
+      type="button"
+      (click)="tabActiva.set('pendientes')"
+      [style.background]="tabActiva() === 'pendientes' ? '#1e3a5f' : '#f1f5f9'"
+      [style.color]="tabActiva() === 'pendientes' ? 'white' : '#334155'"
+      style="border: none; padding: 0.65rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer;"
+    >
+      ⏳ Pendientes / Faltantes ({{ pendientes().length }})
+    </button>
+
+    <button
+      type="button"
+      (click)="tabActiva.set('verificados')"
+      [style.background]="tabActiva() === 'verificados' ? '#16a34a' : '#f1f5f9'"
+      [style.color]="tabActiva() === 'verificados' ? 'white' : '#334155'"
+      style="border: none; padding: 0.65rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer;"
+    >
+      ✅ Verificados ({{ verificados().length }})
+    </button>
+
+    <button
+      type="button"
+      (click)="tabActiva.set('alertas')"
+      [style.background]="tabActiva() === 'alertas' ? '#dc2626' : '#f1f5f9'"
+      [style.color]="tabActiva() === 'alertas' ? 'white' : '#334155'"
+      style="border: none; padding: 0.65rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer;"
+    >
+      🚨 Alertas / Bajas / Otro Salón ({{ alertas().length }})
+    </button>
+  </div>
+
+  <!-- Contenido Pestaña 1: PENDIENTES / SIN QR -->
+  @if (tabActiva() === 'pendientes') {
+    <div class="card" style="padding: 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+        <p style="margin: 0; font-size: 0.9rem; color: #475569;">
+          Equipos registrados que <strong>aún no se escanean</strong>. Si encuentras el equipo físico pero se le cayó la etiqueta, márcalo manualmente:
+        </p>
+        <input
+          type="text"
+          placeholder="Buscar por serie, marca, modelo o responsable..."
+          [value]="busquedaManual()"
+          (input)="busquedaManual.set($any($event.target).value)"
+          style="padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #cbd5e1; min-width: 260px;"
+        />
+      </div>
+
+      @if (pendientes().length === 0) {
+        <p style="text-align: center; color: #16a34a; font-weight: 700; padding: 1.5rem;">
+          🎉 ¡Todos los equipos esperados de esta área ya fueron constatados!
+        </p>
+      } @else {
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+              <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; text-align: left;">
+                <th style="padding: 0.65rem;">Folio</th>
+                <th style="padding: 0.65rem;">Equipo</th>
+                <th style="padding: 0.65rem;">Serie</th>
+                <th style="padding: 0.65rem;">Ubicación</th>
+                <th style="padding: 0.65rem;">Responsable</th>
+                <th style="padding: 0.65rem;">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (eq of pendientes(); track eq.id) {
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                  <td style="padding: 0.65rem; font-family: monospace; font-weight: 700;">
+                    <a [routerLink]="['/equipos/detalle', eq.codigo]" style="color: #2563eb; text-decoration: none;">{{ eq.codigo }}</a>
+                  </td>
+                  <td style="padding: 0.65rem;">{{ eq.tipo }} · {{ eq.marca }} {{ eq.modelo }}</td>
+                  <td style="padding: 0.65rem; font-family: monospace;">{{ eq.serie }}</td>
+                  <td style="padding: 0.65rem;">{{ eq.ubicacion }}</td>
+                  <td style="padding: 0.65rem;">{{ eq.responsable }}</td>
+                  <td style="padding: 0.65rem;">
+                    <button
+                      type="button"
+                      (click)="marcarManualSinQr(eq)"
+                      style="background: #f59e0b; color: white; border: none; padding: 0.35rem 0.65rem; border-radius: 5px; font-size: 0.8rem; font-weight: 600; cursor: pointer;"
+                    >
+                      🏷️ Marcar (Sin QR)
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Contenido Pestaña 2: VERIFICADOS -->
+  @if (tabActiva() === 'verificados') {
+    <div class="card" style="padding: 1.25rem;">
+      @if (verificados().length === 0) {
+        <p style="text-align: center; color: #64748b; padding: 1.5rem;">Apunta la cámara a un código QR para comenzar a sumar equipos verificados.</p>
+      } @else {
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+              <tr style="background: #f0fdf4; border-bottom: 2px solid #bbf7d0; text-align: left;">
+                <th style="padding: 0.65rem;">Hora</th>
+                <th style="padding: 0.65rem;">Folio</th>
+                <th style="padding: 0.65rem;">Equipo</th>
+                <th style="padding: 0.65rem;">Método</th>
+                <th style="padding: 0.65rem;">Deshacer</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of verificados(); track item.codigo) {
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                  <td style="padding: 0.65rem; color: #64748b;">{{ item.hora }}</td>
+                  <td style="padding: 0.65rem; font-family: monospace; font-weight: 700;">
+                    <a [routerLink]="['/equipos/detalle', item.codigo]" style="color: #16a34a; text-decoration: none;">{{ item.codigo }}</a>
+                  </td>
+                  <td style="padding: 0.65rem;">{{ item.equipo?.tipo }} · {{ item.equipo?.marca }} {{ item.equipo?.modelo }}</td>
+                  <td style="padding: 0.65rem;">
+                    @if (item.metodo === 'Manual (Sin QR)') {
+                      <span style="background: #fef3c7; color: #92400e; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;">
+                        🏷️ Manual (Reimprimir QR)
+                      </span>
+                    } @else {
+                      <span style="background: #dcfce7; color: #166534; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;">
+                        📷 Escaneo QR
+                      </span>
+                    }
+                  </td>
+                  <td style="padding: 0.65rem;">
+                    <button
+                      type="button"
+                      (click)="quitarDeVerificados(item.codigo)"
+                      style="background: transparent; color: #dc2626; border: 1px solid #fca5a5; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.8rem;"
+                    >
+                      Quitar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Contenido Pestaña 3: ALERTAS / BAJAS -->
+  @if (tabActiva() === 'alertas') {
+    <div class="card" style="padding: 1.25rem;">
+      @if (alertas().length === 0) {
+        <p style="text-align: center; color: #64748b; padding: 1.5rem;">Sin incidencias detectadas (no se han escaneado equipos dados de Baja ni fuera de ubicación).</p>
+      } @else {
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          @for (al of alertas(); track al.codigo) {
+            <div style="padding: 0.9rem 1rem; border-radius: 8px; border-left: 4px solid #dc2626; background: #fef2f2; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <strong style="color: #991b1b;">{{ al.codigo }}</strong> —
+                @if (al.alerta === 'BAJA') {
+                  <span style="color: #b91c1c; font-weight: 700;">EQUIPO DADO DE BAJA EN SISTEMA</span> ({{ al.equipo?.marca }} {{ al.equipo?.modelo }})
+                } @else if (al.alerta === 'OTRA_UBICACION') {
+                  <span style="color: #b45309; font-weight: 700;">PERTENECE A: {{ al.equipo?.ubicacion }}</span> ({{ al.equipo?.marca }} {{ al.equipo?.modelo }})
+                } @else {
+                  <span style="color: #b91c1c; font-weight: 700;">CÓDIGO NO REGISTRADO EN FIRESTORE</span>
+                }
+              </div>
+              <small style="color: #64748b;">Escaneado a las {{ al.hora }}</small>
+            </div>
+          }
+        </div>
+      }
+    </div>
   }
 </div>
