@@ -28,7 +28,8 @@ export class Etiquetas {
       const generadas: EtiquetaRenderizada[] = [];
 
       for (const eq of lista) {
-        const qrDataUrl = await QRCode.toDataURL(eq.codigo, {
+        const urlDetalle = `https://inventario-encino.web.app/equipos/detalle/${eq.codigo}`;
+        const qrDataUrl = await QRCode.toDataURL(urlDetalle, {
           width: 140,
           margin: 1,
           color: { dark: '#0f172a', light: '#ffffff' }

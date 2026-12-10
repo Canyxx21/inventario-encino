@@ -7,7 +7,8 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
-  onSnapshot
+  onSnapshot,
+  writeBatch
 } from '@angular/fire/firestore';
 import { Equipo } from '../models/equipo.model';
 import { AuditoriaService } from './auditoria';
@@ -89,6 +90,7 @@ export class EquiposService {
       return addDoc(ref, {
         ...equipo,
         codigo: codigoFinal,
+        costo: Number(equipo.costo ?? 0),
         fechaRegistro: ahora,
         ultimaActualizacion: ahora
       });
@@ -110,6 +112,7 @@ export class EquiposService {
       return updateDoc(docRef, {
         ...datos,
         ...(datos.codigo ? { codigo: datos.codigo.trim().toUpperCase() } : {}),
+        ...(datos.costo !== undefined ? { costo: Number(datos.costo) } : {}),
         ultimaActualizacion: new Date().toISOString()
       });
     });
@@ -121,5 +124,29 @@ export class EquiposService {
       const docRef = doc(this.firestore, `equipos/${id}`);
       return deleteDoc(docRef);
     });
+  }
+
+  async eliminarTodos(): Promise<void> {
+    const todos = this.equiposState();
+    if (todos.length === 0) return;
+
+    await runInInjectionContext(this.injector, async () => {
+      for (let i = 0; i < todos.length; i += 450) {
+        const batch = writeBatch(this.firestore);
+        const bloque = todos.slice(i, i + 450);
+
+        for (const eq of bloque) {
+          const docRef = doc(this.firestore, `equipos/${eq.id}`);
+          batch.delete(docRef);
+        }
+        await batch.commit();
+      }
+    });
+
+    await this.auditoria.registrar(
+      'ELIMINAR',
+      'MASIVO',
+      `Vació el inventario completo (${todos.length} equipos eliminados)`
+    );
   }
 }

@@ -1,29 +1,30 @@
-export type EstadoEquipo = 'Activo' | 'En reparación' | 'Disponible' | 'Baja';
-
 export type TipoEquipo =
   | 'Laptop'
   | 'PC Escritorio'
   | 'Monitor'
-  | 'Impresora'
   | 'Ipads'
-  |'Televisor'
-  |'Bocina'
-  |'Microfono'
+  | 'Televisor'
+  | 'Bocina'
+  | 'Microfono'
   | 'Camara'
+  | 'Impresora'
   | 'Red / Switch'
   | 'Teléfono'
   | 'Otro';
 
+export type EstadoEquipo = 'Activo' | 'Disponible' | 'En reparación' | 'Baja';
+
 export interface Equipo {
   id?: string;
-  codigo: string;          // Ej: ENC-TI-001 (usado también para el QR)
+  codigo: string;
   tipo: TipoEquipo;
   marca: string;
   modelo: string;
   serie: string;
-  ubicacion: string;       // Departamento o aula
-  responsable: string;     // Persona asignada
+  ubicacion: string;
+  responsable: string;
   estado: EstadoEquipo;
+  costo?: number;
   notas?: string;
   fechaRegistro?: string;
   ultimaActualizacion?: string;

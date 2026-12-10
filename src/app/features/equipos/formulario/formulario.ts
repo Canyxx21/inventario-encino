@@ -51,6 +51,7 @@ export class Formulario implements OnInit {
     ubicacion: ['', Validators.required],
     responsable: ['', Validators.required],
     estado: ['Activo' as EstadoEquipo, Validators.required],
+    costo: [0],
     notas: ['']
   });
 
@@ -69,6 +70,7 @@ export class Formulario implements OnInit {
           ubicacion: equipo.ubicacion,
           responsable: equipo.responsable,
           estado: equipo.estado,
+          costo: equipo.costo ?? 0,
           notas: equipo.notas ?? ''
         });
       }

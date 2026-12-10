@@ -1,4 +1,3 @@
-<p>lista works!</p>
 <div class="page-header">
   <div>
     <h1>Inventario de Equipos</h1>
@@ -18,6 +17,17 @@
     (input)="busqueda.set($any($event.target).value)"
     class="search-input"
   />
+
+  <select
+    [value]="filtroTipo()"
+    (change)="filtroTipo.set($any($event.target).value)"
+    class="filter-select"
+  >
+    <option value="Todos">Todos los tipos</option>
+    @for (t of tipos; track t) {
+      <option [value]="t">{{ t }}</option>
+    }
+  </select>
 
   <select
     [value]="filtroEstado()"
@@ -50,15 +60,17 @@
           <th>Ubicación</th>
           <th>Responsable</th>
           <th>Estado</th>
-          @if (authService.tieneRol(['admin', 'tecnico'])) {
-            <th>Acciones</th>
-          }
+          <th>Acciones</th>
         </tr>
       </thead>
       <tbody>
         @for (eq of equiposFiltrados(); track eq.id) {
           <tr>
-            <td class="font-mono"><strong>{{ eq.codigo }}</strong></td>
+<td class="font-mono">
+  <a [routerLink]="['/equipos/detalle', eq.codigo]" style="color: #2563eb; text-decoration: none; font-weight: 700;">
+    {{ eq.codigo }}
+  </a>
+</td>
             <td>{{ eq.tipo }}</td>
             <td>{{ eq.marca }} {{ eq.modelo }}</td>
             <td class="font-mono">{{ eq.serie }}</td>
@@ -69,14 +81,24 @@
                 {{ eq.estado }}
               </span>
             </td>
-            @if (authService.tieneRol(['admin', 'tecnico'])) {
-              <td class="actions-cell">
+            <td class="actions-cell">
+              <button
+                type="button"
+                (click)="descargarResponsiva(eq)"
+                title="Descargar Carta Responsiva PDF"
+                style="background: #0f766e; color: white; border: none; padding: 0.35rem 0.65rem; border-radius: 5px; cursor: pointer; font-size: 0.8rem;"
+              >
+                📄 Responsiva
+              </button>
+
+              @if (authService.tieneRol(['admin', 'tecnico'])) {
                 <a [routerLink]="['/equipos/editar', eq.id]" class="btn-edit">Editar</a>
-                @if (authService.tieneRol(['admin'])) {
-                  <button (click)="eliminarEquipo(eq)" class="btn-delete">Eliminar</button>
-                }
-              </td>
-            }
+              }
+
+              @if (authService.tieneRol(['admin'])) {
+                <button type="button" (click)="eliminarEquipo(eq)" class="btn-delete">Eliminar</button>
+              }
+            </td>
           </tr>
         }
       </tbody>

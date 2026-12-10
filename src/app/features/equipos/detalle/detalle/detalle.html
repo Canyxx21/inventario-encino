@@ -1,0 +1,132 @@
+<div class="detalle-container" style="max-width: 960px; margin: 0 auto; padding: 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <a routerLink="/equipos" style="text-decoration: none; color: #2563eb; font-weight: 600;">← Volver al inventario</a>
+      <h1 style="margin: 0.4rem 0 0 0;">Ficha Técnica: {{ codigoParam() }}</h1>
+    </div>
+
+    @if (equipo(); as eq) {
+      <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+        <button
+          type="button"
+          (click)="descargarResponsiva()"
+          style="background: #0f766e; color: white; border: none; padding: 0.6rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600;"
+        >
+          📄 Descargar Responsiva PDF
+        </button>
+        @if (authService.tieneRol(['admin', 'tecnico'])) {
+          <a
+            [routerLink]="['/equipos/editar', eq.id]"
+            style="background: #2563eb; color: white; text-decoration: none; padding: 0.6rem 1rem; border-radius: 6px; font-weight: 600;"
+          >
+            ✏️ Editar Equipo
+          </a>
+        }
+      </div>
+    }
+  </div>
+
+  @if (equiposService.cargando()) {
+    <div class="card" style="padding: 2rem; text-align: center;">Cargando información del equipo...</div>
+  } @else if (!equipo()) {
+    <div class="card" style="padding: 2rem; text-align: center; border-left: 4px solid #dc2626;">
+      <h3>Equipo no encontrado</h3>
+      <p>No existe ningún activo registrado con el folio <strong>{{ codigoParam() }}</strong>.</p>
+    </div>
+  } @else if (equipo(); as eq) {
+    <!-- Tarjeta de Datos Generales -->
+    <div class="card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
+        <div>
+          <small style="color: #64748b;">Tipo / Marca / Modelo</small>
+          <p style="margin: 0.2rem 0; font-weight: 600;">{{ eq.tipo }} — {{ eq.marca }} {{ eq.modelo }}</p>
+        </div>
+        <div>
+          <small style="color: #64748b;">Número de Serie</small>
+          <p style="margin: 0.2rem 0; font-family: monospace; font-weight: 600;">{{ eq.serie }}</p>
+        </div>
+        <div>
+          <small style="color: #64748b;">Ubicación / Departamento</small>
+          <p style="margin: 0.2rem 0; font-weight: 600;">{{ eq.ubicacion }}</p>
+        </div>
+        <div>
+          <small style="color: #64748b;">Responsable Asignado</small>
+          <p style="margin: 0.2rem 0; font-weight: 600;">{{ eq.responsable }}</p>
+        </div>
+        <div>
+          <small style="color: #64748b;">Estado Actual</small>
+          <p style="margin: 0.2rem 0;">
+            <span class="badge" [attr.data-estado]="eq.estado">{{ eq.estado }}</span>
+          </p>
+        </div>
+      </div>
+
+      @if (eq.notas) {
+        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+          <small style="color: #64748b;">Observaciones / Especificaciones</small>
+          <p style="margin: 0.3rem 0 0 0;">{{ eq.notas }}</p>
+        </div>
+      }
+    </div>
+
+    <!-- Bitácora de Mantenimientos -->
+    <div class="card" style="padding: 1.5rem;">
+      <h2 style="margin-top: 0;">🛠️ Historial de Mantenimientos</h2>
+
+      @if (authService.tieneRol(['admin', 'tecnico'])) {
+        <form [formGroup]="formMant" (ngSubmit)="guardarMantenimiento()" style="background: #f8fafc; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; border: 1px solid #e2e8f0;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.8rem; margin-bottom: 0.8rem;">
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Tipo de Servicio *</label>
+              <select formControlName="tipoServicio" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1;">
+                <option value="Preventivo">Preventivo (Limpieza / Pasta / Software)</option>
+                <option value="Correctivo">Correctivo (Reparación / Piezas)</option>
+                <option value="Actualización">Actualización (RAM / SSD / SO)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Fecha del Servicio *</label>
+              <input type="date" formControlName="fecha" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1;" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Próximo Sugerido</label>
+              <input type="date" formControlName="proximoMantenimiento" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1;" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Técnico Responsable *</label>
+              <input type="text" formControlName="tecnico" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1;" />
+            </div>
+          </div>
+
+          <div style="margin-bottom: 0.8rem;">
+            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Detalle del trabajo realizado *</label>
+            <textarea formControlName="descripcion" rows="2" placeholder="Ej. Cambio de pasta térmica, limpieza interna, actualización de Windows y Office..." style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1;"></textarea>
+          </div>
+
+          <button type="submit" [disabled]="formMant.invalid || guardandoMant()" style="background: #1e3a5f; color: white; border: none; padding: 0.55rem 1.1rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
+            {{ guardandoMant() ? 'Guardando...' : '+ Registrar Mantenimiento' }}
+          </button>
+        </form>
+      }
+
+      @if (historialMantenimientos().length === 0) {
+        <p style="color: #64748b; text-align: center; padding: 1rem;">Aún no hay servicios registrados para este equipo.</p>
+      } @else {
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          @for (m of historialMantenimientos(); track m.id) {
+            <div style="border: 1px solid #e2e8f0; border-left: 4px solid #0284c7; padding: 0.85rem 1rem; border-radius: 6px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                <strong>{{ m.tipoServicio }} — {{ m.fecha }}</strong>
+                <small style="color: #64748b;">Técnico: {{ m.tecnico }}</small>
+              </div>
+              <p style="margin: 0.2rem 0;">{{ m.descripcion }}</p>
+              @if (m.proximoMantenimiento) {
+                <small style="color: #0f766e; font-weight: 600;">📅 Próximo mantenimiento programado: {{ m.proximoMantenimiento }}</small>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -36,6 +36,10 @@ export const routes: Routes = [
             path: 'editar/:id',
             canActivate: [roleGuard(['admin', 'tecnico'])],
             loadComponent: () => import('./features/equipos/formulario/formulario').then(m => m.Formulario)
+          },
+          {
+            path: 'detalle/:codigo',
+            loadComponent: () => import('./features/equipos/detalle/detalle/detalle').then(m => m.DetalleEquipo)
           }
         ]
       },

@@ -1,7 +1,16 @@
-import { Component, inject, computed, AfterViewInit, ViewChild, ElementRef, effect } from '@angular/core';
+import {
+  Component,
+  inject,
+  computed,
+  effect,
+  ViewChild,
+  ElementRef,
+  OnDestroy
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Chart, registerables } from 'chart.js';
 import { EquiposService } from '../../core/services/equipos';
+import { MantenimientosService } from '../../core/services/mantenimientos';
 import { AuthService } from '../../core/services/auth';
 
 Chart.register(...registerables);
@@ -13,104 +22,126 @@ Chart.register(...registerables);
   templateUrl: './inicio.html',
   styleUrl: './inicio.css'
 })
-export class Inicio implements AfterViewInit {
+export class Inicio implements OnDestroy {
   equiposService = inject(EquiposService);
+  mantenimientosService = inject(MantenimientosService);
   authService = inject(AuthService);
 
-  @ViewChild('graficaEstados') graficaEstadosRef!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('graficaTipos') graficaTiposRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('chartTipos') chartTiposRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('chartEstados') chartEstadosRef?: ElementRef<HTMLCanvasElement>;
 
-  private chartEstados: Chart | null = null;
-  private chartTipos: Chart | null = null;
+  private chartTiposInstance: Chart | null = null;
+  private chartEstadosInstance: Chart | null = null;
 
-  stats = computed(() => {
-    const todos = this.equiposService.equipos();
-    return {
-      total: todos.length,
-      activos: todos.filter(e => e.estado === 'Activo').length,
-      disponibles: todos.filter(e => e.estado === 'Disponible').length,
-      reparacion: todos.filter(e => e.estado === 'En reparación').length,
-      bajas: todos.filter(e => e.estado === 'Baja').length
-    };
+  // KPIs principales
+  totalEquipos = computed(() => this.equiposService.equipos().length);
+  activos = computed(() => this.equiposService.equipos().filter(e => e.estado === 'Activo').length);
+  disponibles = computed(() => this.equiposService.equipos().filter(e => e.estado === 'Disponible').length);
+  enReparacion = computed(() => this.equiposService.equipos().filter(e => e.estado === 'En reparación'));
+  bajas = computed(() => this.equiposService.equipos().filter(e => e.estado === 'Baja').length);
+
+  // Alertas de mantenimiento preventivo vencido
+  mantenimientosVencidos = computed(() => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const codigosVencidos = new Set<string>();
+
+    for (const reg of this.mantenimientosService.registros()) {
+      if (reg.proximoMantenimiento && reg.proximoMantenimiento <= hoy) {
+        codigosVencidos.add(reg.equipoCodigo.toUpperCase());
+      }
+    }
+
+    return this.equiposService.equipos().filter(e =>
+      codigosVencidos.has((e.codigo || '').toUpperCase())
+    );
   });
 
-  recientes = computed(() => {
-    return [...this.equiposService.equipos()]
-      .sort((a, b) => (b.fechaRegistro ?? '').localeCompare(a.fechaRegistro ?? ''))
-      .slice(0, 5);
+  // Agrupación para gráficas
+  conteoPorTipo = computed(() => {
+    const mapa = new Map<string, number>();
+    for (const eq of this.equiposService.equipos()) {
+      mapa.set(eq.tipo, (mapa.get(eq.tipo) ?? 0) + 1);
+    }
+    return Array.from(mapa.entries()).sort((a, b) => b[1] - a[1]);
   });
 
   constructor() {
-    // Actualizar gráficas automáticamente si cambian los equipos en tiempo real
     effect(() => {
-      const datos = this.equiposService.equipos();
-      if (datos.length > 0) {
-        setTimeout(() => this.actualizarGraficas(), 100);
+      const lista = this.equiposService.equipos();
+      const tipos = this.conteoPorTipo();
+      if (lista.length > 0) {
+        setTimeout(() => this.renderizarGraficas(tipos), 100);
       }
     });
   }
 
-  ngAfterViewInit(): void {
-    this.actualizarGraficas();
-  }
-
-  private actualizarGraficas(): void {
-    const equipos = this.equiposService.equipos();
-
-    // 1. Destruir gráficas anteriores si existen para evitar duplicados
-    if (this.chartEstados) this.chartEstados.destroy();
-    if (this.chartTipos) this.chartTipos.destroy();
-
-    // 2. Gráfica de Estados (Pastel)
-    const estadosCount = {
-      Activo: equipos.filter(e => e.estado === 'Activo').length,
-      Disponible: equipos.filter(e => e.estado === 'Disponible').length,
-      'En reparación': equipos.filter(e => e.estado === 'En reparación').length,
-      Baja: equipos.filter(e => e.estado === 'Baja').length
-    };
-
-    if (this.graficaEstadosRef) {
-      this.chartEstados = new Chart(this.graficaEstadosRef.nativeElement, {
-        type: 'doughnut',
-        data: {
-          labels: ['Activos', 'Disponibles', 'En Reparación', 'Bajas'],
-          datasets: [{
-            data: [estadosCount.Activo, estadosCount.Disponible, estadosCount['En reparación'], estadosCount.Baja],
-            backgroundColor: ['#16a34a', '#2563eb', '#d97706', '#dc2626']
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-      });
-    }
-
-    // 3. Gráfica de Tipos de Equipo (Barras)
-    const tiposList = ['Laptop',
-    'PC Escritorio',
-    'Monitor',
-    'Ipads',
-    'Televisor',
-    'Bocina',
-    'Microfono',
-    'Camara',
-    'Impresora',
-    'Red / Switch',
-    'Teléfono',
-    'Otro'];
-    const tiposCount = tiposList.map(tipo => equipos.filter(e => e.tipo === tipo).length);
-
-    if (this.graficaTiposRef) {
-      this.chartTipos = new Chart(this.graficaTiposRef.nativeElement, {
+  private renderizarGraficas(tipos: [string, number][]): void {
+    // 1. Gráfica de Barras por Tipo de Equipo
+    if (this.chartTiposRef?.nativeElement) {
+      if (this.chartTiposInstance) {
+        this.chartTiposInstance.destroy();
+      }
+      this.chartTiposInstance = new Chart(this.chartTiposRef.nativeElement, {
         type: 'bar',
         data: {
-          labels: tiposList,
-          datasets: [{
-            label: 'Cantidad',
-            data: tiposCount,
-            backgroundColor: '#2563eb'
-          }]
+          labels: tipos.map(t => t[0]),
+          datasets: [
+            {
+              label: 'Cantidad de Equipos',
+              data: tipos.map(t => t[1]),
+              backgroundColor: '#1e3a5f',
+              borderRadius: 6
+            }
+          ]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
       });
     }
+
+    // 2. Gráfica de Dona por Estado Operativo
+    if (this.chartEstadosRef?.nativeElement) {
+      if (this.chartEstadosInstance) {
+        this.chartEstadosInstance.destroy();
+      }
+      this.chartEstadosInstance = new Chart(this.chartEstadosRef.nativeElement, {
+        type: 'doughnut',
+        data: {
+          labels: ['Activo', 'Disponible', 'En reparación', 'Baja'],
+          datasets: [
+            {
+              data: [
+                this.activos(),
+                this.disponibles(),
+                this.enReparacion().length,
+                this.bajas()
+              ],
+              backgroundColor: ['#16a34a', '#0284c7', '#d97706', '#dc2626'],
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.chartTiposInstance?.destroy();
+    this.chartEstadosInstance?.destroy();
   }
 }

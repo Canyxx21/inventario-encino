@@ -51,9 +51,18 @@ export class Escaner implements OnInit, OnDestroy {
   }
 
   onScanSuccess(decodedText: string): void {
-    const limpio = decodedText.trim().toUpperCase();
+    let limpio = decodedText.trim();
+
+    // Si el QR contiene una URL (Deep-Link), extraer el último segmento (ej. ENC-TI-001)
+    if (limpio.includes('/detalle/')) {
+      const partes = limpio.split('/detalle/');
+      limpio = partes[partes.length - 1].split('?')[0].split('#')[0];
+    }
+
+    limpio = limpio.trim().toUpperCase();
+
     const encontrada = this.equiposService.equipos().find(
-      e => e.codigo.toUpperCase() === limpio
+      (e) => (e.codigo || '').toUpperCase() === limpio
     );
 
     if (encontrada) {

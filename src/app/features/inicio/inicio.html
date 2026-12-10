@@ -1,87 +1,105 @@
-<div class="dashboard">
-  <div class="welcome-header">
+<div class="dashboard-container" style="padding: 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
     <div>
-      <h1>Bienvenido, {{ authService.usuarioActual()?.nombre }}</h1>
-      <p class="subtitle">Resumen general y analíticas del inventario de TI</p>
+      <h1 style="margin: 0; color: #0f172a;">Panel General — Inventario Encino</h1>
+      <p style="margin: 0.25rem 0 0 0; color: #64748b;">Departamento de Tecnologías de Información</p>
     </div>
-    <div class="quick-actions">
-      <a routerLink="/escaner" class="btn-secondary">📷 Escanear QR</a>
+
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+      <a routerLink="/escaner" style="background: #0f766e; color: white; text-decoration: none; padding: 0.6rem 1rem; border-radius: 6px; font-weight: 600;">
+        📷 Escanear QR
+      </a>
       @if (authService.tieneRol(['admin', 'tecnico'])) {
-        <a routerLink="/equipos/nuevo" class="btn-primary">+ Nuevo Equipo</a>
+        <a routerLink="/equipos/nuevo" style="background: #1e3a5f; color: white; text-decoration: none; padding: 0.6rem 1rem; border-radius: 6px; font-weight: 600;">
+          + Nuevo Equipo
+        </a>
       }
     </div>
   </div>
 
-  <div class="kpi-grid">
-    <div class="kpi-card">
-      <span class="kpi-label">Total Equipos</span>
-      <strong class="kpi-value">{{ stats().total }}</strong>
+  <!-- Tarjetas de KPIs -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="card" style="padding: 1.25rem; border-top: 4px solid #1e3a5f;">
+      <small style="color: #64748b; font-weight: 600;">TOTAL ACTIVOS</small>
+      <h2 style="margin: 0.4rem 0 0 0; font-size: 2rem; color: #0f172a;">{{ totalEquipos() }}</h2>
     </div>
-    <div class="kpi-card border-green">
-      <span class="kpi-label">Activos</span>
-      <strong class="kpi-value text-green">{{ stats().activos }}</strong>
+
+    <div class="card" style="padding: 1.25rem; border-top: 4px solid #16a34a;">
+      <small style="color: #64748b; font-weight: 600;">EN USO / ACTIVOS</small>
+      <h2 style="margin: 0.4rem 0 0 0; font-size: 2rem; color: #16a34a;">{{ activos() }}</h2>
     </div>
-    <div class="kpi-card border-blue">
-      <span class="kpi-label">Disponibles</span>
-      <strong class="kpi-value text-blue">{{ stats().disponibles }}</strong>
+
+    <div class="card" style="padding: 1.25rem; border-top: 4px solid #0284c7;">
+      <small style="color: #64748b; font-weight: 600;">DISPONIBLES</small>
+      <h2 style="margin: 0.4rem 0 0 0; font-size: 2rem; color: #0284c7;">{{ disponibles() }}</h2>
     </div>
-    <div class="kpi-card border-amber">
-      <span class="kpi-label">En Reparación</span>
-      <strong class="kpi-value text-amber">{{ stats().reparacion }}</strong>
+
+    <div class="card" style="padding: 1.25rem; border-top: 4px solid #d97706;">
+      <small style="color: #64748b; font-weight: 600;">EN REPARACIÓN</small>
+      <h2 style="margin: 0.4rem 0 0 0; font-size: 2rem; color: #d97706;">{{ enReparacion().length }}</h2>
     </div>
-    <div class="kpi-card border-red">
-      <span class="kpi-label">De Baja</span>
-      <strong class="kpi-value text-red">{{ stats().bajas }}</strong>
+
+    <div class="card" style="padding: 1.25rem; border-top: 4px solid #dc2626;">
+      <small style="color: #64748b; font-weight: 600;">BAJAS</small>
+      <h2 style="margin: 0.4rem 0 0 0; font-size: 2rem; color: #dc2626;">{{ bajas() }}</h2>
     </div>
   </div>
 
-  <!-- Sección de Gráficas Chart.js -->
-  <div class="charts-grid">
-    <div class="chart-card">
-      <h3>Estado de los Equipos</h3>
-      <div class="chart-container">
-        <canvas #graficaEstados></canvas>
+  <!-- Alertas Preventivas y Equipos en Reparación -->
+  @if (enReparacion().length > 0 || mantenimientosVencidos().length > 0) {
+    <div style="margin-bottom: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem;">
+      @if (enReparacion().length > 0) {
+        <div class="card" style="padding: 1.15rem; border-left: 4px solid #dc2626; background: #fef2f2;">
+          <h3 style="margin: 0 0 0.5rem 0; color: #991b1b; font-size: 1rem;">
+            ⚠️ Equipos en Reparación ({{ enReparacion().length }})
+          </h3>
+          <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.9rem;">
+            @for (eq of enReparacion(); track eq.id) {
+              <li style="margin-bottom: 0.3rem;">
+                <a [routerLink]="['/equipos/detalle', eq.codigo]" style="color: #b91c1c; font-weight: 700;">
+                  {{ eq.codigo }}
+                </a> — {{ eq.marca }} {{ eq.modelo }} ({{ eq.ubicacion }})
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (mantenimientosVencidos().length > 0) {
+        <div class="card" style="padding: 1.15rem; border-left: 4px solid #d97706; background: #fffbeb;">
+          <h3 style="margin: 0 0 0.5rem 0; color: #92400e; font-size: 1rem;">
+            🛠️ Mantenimiento Preventivo Vencido ({{ mantenimientosVencidos().length }})
+          </h3>
+          <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.9rem;">
+            @for (eq of mantenimientosVencidos(); track eq.id) {
+              <li style="margin-bottom: 0.3rem;">
+                <a [routerLink]="['/equipos/detalle', eq.codigo]" style="color: #b45309; font-weight: 700;">
+                  {{ eq.codigo }}
+                </a> — {{ eq.tipo }} ({{ eq.responsable }})
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Gráficas Analíticas -->
+  @if (!equiposService.cargando() && totalEquipos() > 0) {
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
+      <div class="card" style="padding: 1.25rem;">
+        <h3 style="margin-top: 0; color: #1e293b;">Distribución por Tipo de Equipo</h3>
+        <div style="height: 290px; position: relative;">
+          <canvas #chartTipos></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 1.25rem;">
+        <h3 style="margin-top: 0; color: #1e293b;">Estado del Inventario</h3>
+        <div style="height: 290px; position: relative;">
+          <canvas #chartEstados></canvas>
+        </div>
       </div>
     </div>
-    <div class="chart-card">
-      <h3>Distribución por Tipo de Equipo</h3>
-      <div class="chart-container">
-        <canvas #graficaTipos></canvas>
-      </div>
-    </div>
-  </div>
-
-  <div class="recent-card">
-    <div class="recent-header">
-      <h2>Últimos equipos registrados</h2>
-      <a routerLink="/equipos">Ver todos →</a>
-    </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th>Código</th>
-          <th>Equipo</th>
-          <th>Ubicación</th>
-          <th>Responsable</th>
-          <th>Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (eq of recientes(); track eq.id) {
-          <tr>
-            <td><strong>{{ eq.codigo }}</strong></td>
-            <td>{{ eq.tipo }} · {{ eq.marca }} {{ eq.modelo }}</td>
-            <td>{{ eq.ubicacion }}</td>
-            <td>{{ eq.responsable }}</td>
-            <td>{{ eq.estado }}</td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="5" class="empty">Aún no hay equipos registrados.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+  }
 </div>
