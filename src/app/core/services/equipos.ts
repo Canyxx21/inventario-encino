@@ -8,9 +8,11 @@ import {
   updateDoc,
   deleteDoc,
   onSnapshot,
-  writeBatch
+  writeBatch,
+  arrayUnion,
+  arrayRemove
 } from '@angular/fire/firestore';
-import { Equipo } from '../models/equipo.model';
+import { Equipo, ResponsivaFirmada } from '../models/equipo.model';
 import { AuditoriaService } from './auditoria';
 
 @Injectable({
@@ -116,6 +118,38 @@ export class EquiposService {
         ultimaActualizacion: new Date().toISOString()
       });
     });
+  }
+
+  async agregarResponsivaFirmada(id: string, codigo: string, responsiva: ResponsivaFirmada): Promise<void> {
+    await runInInjectionContext(this.injector, () => {
+      const docRef = doc(this.firestore, `equipos/${id}`);
+      return updateDoc(docRef, {
+        responsivasFirmadas: arrayUnion(responsiva),
+        ultimaActualizacion: new Date().toISOString()
+      });
+    });
+
+    await this.auditoria.registrar(
+      'EDITAR',
+      codigo,
+      `Adjuntó responsiva firmada (${responsiva.nombreArchivo}) para ${responsiva.responsable}`
+    );
+  }
+
+  async eliminarResponsivaFirmada(id: string, codigo: string, responsiva: ResponsivaFirmada): Promise<void> {
+    await runInInjectionContext(this.injector, () => {
+      const docRef = doc(this.firestore, `equipos/${id}`);
+      return updateDoc(docRef, {
+        responsivasFirmadas: arrayRemove(responsiva),
+        ultimaActualizacion: new Date().toISOString()
+      });
+    });
+
+    await this.auditoria.registrar(
+      'ELIMINAR',
+      codigo,
+      `Eliminó responsiva firmada (${responsiva.nombreArchivo})`
+    );
   }
 
   async eliminar(id: string, codigo?: string): Promise<void> {

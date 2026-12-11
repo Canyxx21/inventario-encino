@@ -2,7 +2,18 @@
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
     <div>
       <a routerLink="/equipos" style="text-decoration: none; color: #2563eb; font-weight: 600;">← Volver al inventario</a>
-      <h1 style="margin: 0.4rem 0 0 0;">Ficha Técnica: {{ codigoParam() }}</h1>
+      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.4rem;">
+        <h1 style="margin: 0;">Ficha Técnica: {{ codigoParam() }}</h1>
+        @if (responsivasGuardadas().length > 0) {
+          <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
+            ✅ Con Responsiva Firmada ({{ responsivasGuardadas().length }})
+          </span>
+        } @else {
+          <span style="background: #fef3c7; color: #92400e; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700;">
+            ⚠️ Sin Responsiva Firmada Adjunta
+          </span>
+        }
+      </div>
     </div>
 
     @if (equipo(); as eq) {
@@ -12,7 +23,7 @@
           (click)="descargarResponsiva()"
           style="background: #0f766e; color: white; border: none; padding: 0.6rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600;"
         >
-          📄 Descargar Responsiva PDF
+          📄 Generar Formato PDF
         </button>
         @if (authService.tieneRol(['admin', 'tecnico'])) {
           <a
@@ -65,6 +76,110 @@
         <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
           <small style="color: #64748b;">Observaciones / Especificaciones</small>
           <p style="margin: 0.3rem 0 0 0;">{{ eq.notas }}</p>
+        </div>
+      }
+    </div>
+
+    <!-- NUEVA SECCIÓN: Cartas Responsivas Firmadas -->
+    <div class="card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+      <h2 style="margin-top: 0;">📑 Cartas Responsivas Firmadas (Respaldo Digital)</h2>
+      <p style="color: #64748b; font-size: 0.9rem; margin-top: -0.4rem; margin-bottom: 1rem;">
+        Adjunta el documento escaneado (PDF ligero) o fotografía de la responsiva firmada por el usuario para conservarla en el historial del activo.
+      </p>
+
+      @if (authService.tieneRol(['admin', 'tecnico'])) {
+        <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; margin-bottom: 1.25rem; border: 1px solid #e2e8f0;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem; margin-bottom: 0.8rem;">
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">
+                Archivo firmado (Foto JPG/PNG o PDF) *
+              </label>
+              <input
+                #fileRespInput
+                type="file"
+                accept="image/*,application/pdf"
+                (change)="onSeleccionarResponsiva($event)"
+                style="width: 100%; font-size: 0.85rem;"
+              />
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">
+                Nota / Ciclo Escolar (Opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. Firmada ciclo 2026-2027, incluye cargador..."
+                [value]="notaResponsiva()"
+                (input)="notaResponsiva.set($any($event.target).value)"
+                style="width: 100%; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1;"
+              />
+            </div>
+          </div>
+
+          @if (errorArchivo()) {
+            <div style="color: #b91c1c; background: #fee2e2; padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 0.75rem;">
+              {{ errorArchivo() }}
+            </div>
+          }
+
+          <button
+            type="button"
+            (click)="guardarResponsivaFirmada(fileRespInput)"
+            [disabled]="!archivoSeleccionado() || subiendoResponsiva()"
+            style="background: #0f766e; color: white; border: none; padding: 0.55rem 1.1rem; border-radius: 6px; cursor: pointer; font-weight: 600;"
+          >
+            {{ subiendoResponsiva() ? 'Comprimiendo y guardando...' : '📎 Guardar Responsiva Firmada' }}
+          </button>
+        </div>
+      }
+
+      @if (responsivasGuardadas().length === 0) {
+        <p style="color: #64748b; text-align: center; padding: 0.75rem;">
+          No hay responsivas firmadas guardadas para este equipo todavía.
+        </p>
+      } @else {
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+          @for (resp of responsivasGuardadas(); track resp.id) {
+            <div style="border: 1px solid #e2e8f0; border-left: 4px solid #16a34a; padding: 0.85rem 1rem; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <div style="font-weight: 700; color: #0f172a;">
+                  {{ resp.tipoMime === 'application/pdf' ? '📄' : '🖼️' }} {{ resp.nombreArchivo }}
+                </div>
+                <small style="color: #475569; display: block; margin-top: 0.15rem;">
+                  Firmado por: <strong>{{ resp.responsable }}</strong> · Subido el {{ resp.fechaSubida }}
+                </small>
+                @if (resp.notas) {
+                  <small style="color: #0f766e; display: block; margin-top: 0.15rem;">{{ resp.notas }}</small>
+                }
+              </div>
+
+              <div style="display: flex; gap: 0.5rem;">
+                <button
+                  type="button"
+                  (click)="verResponsiva(resp)"
+                  style="background: #2563eb; color: white; border: none; padding: 0.4rem 0.75rem; border-radius: 5px; cursor: pointer; font-size: 0.85rem; font-weight: 600;"
+                >
+                  👁️ Ver
+                </button>
+                <button
+                  type="button"
+                  (click)="descargarResponsivaGuardada(resp)"
+                  style="background: #e2e8f0; color: #1e293b; border: none; padding: 0.4rem 0.75rem; border-radius: 5px; cursor: pointer; font-size: 0.85rem; font-weight: 600;"
+                >
+                  ⬇️ Descargar
+                </button>
+                @if (authService.tieneRol(['admin'])) {
+                  <button
+                    type="button"
+                    (click)="eliminarResponsiva(resp)"
+                    style="background: #fee2e2; color: #dc2626; border: none; padding: 0.4rem 0.65rem; border-radius: 5px; cursor: pointer; font-size: 0.85rem; font-weight: 600;"
+                  >
+                    🗑️
+                  </button>
+                }
+              </div>
+            </div>
+          }
         </div>
       }
     </div>

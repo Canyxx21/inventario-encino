@@ -14,6 +14,16 @@ export type TipoEquipo =
 
 export type EstadoEquipo = 'Activo' | 'Disponible' | 'En reparación' | 'Baja';
 
+export interface ResponsivaFirmada {
+  id: string;
+  nombreArchivo: string;
+  tipoMime: string;
+  fechaSubida: string;
+  responsable: string;
+  notas?: string;
+  dataUrl: string;
+}
+
 export interface Equipo {
   id?: string;
   codigo: string;
@@ -28,4 +38,5 @@ export interface Equipo {
   notas?: string;
   fechaRegistro?: string;
   ultimaActualizacion?: string;
+  responsivasFirmadas?: ResponsivaFirmada[];
 }
