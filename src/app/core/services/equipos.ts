@@ -12,7 +12,7 @@ import {
   arrayUnion,
   arrayRemove
 } from '@angular/fire/firestore';
-import { Equipo, ResponsivaFirmada } from '../models/equipo.model';
+import { Equipo, EstadoEquipo, ResponsivaFirmada } from '../models/equipo.model';
 import { AuditoriaService } from './auditoria';
 
 @Injectable({
@@ -41,17 +41,31 @@ export class EquiposService {
       onSnapshot(
         ref,
         (snapshot) => {
+          const idsDisponiblesLegacy: string[] = [];
+
           const lista = snapshot.docs
-            .map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<Equipo, 'id'>)
-            }))
+            .map((d) => {
+              const data = d.data() as Omit<Equipo, 'id'>;
+              const esDisponible = (data.estado as string) === 'Disponible';
+              if (esDisponible) {
+                idsDisponiblesLegacy.push(d.id);
+              }
+              return {
+                id: d.id,
+                ...data,
+                estado: (esDisponible ? 'Activo' : data.estado) as EstadoEquipo
+              };
+            })
             .sort((a, b) => (a.codigo || '').localeCompare(b.codigo || ''));
 
           this.ngZone.run(() => {
             this.equiposState.set(lista);
             this.cargandoState.set(false);
           });
+
+          if (idsDisponiblesLegacy.length > 0) {
+            this.migrarDisponiblesEnFirestore(idsDisponiblesLegacy);
+          }
         },
         (error) => {
           console.error('Error escuchando colección equipos:', error);
@@ -63,6 +77,27 @@ export class EquiposService {
     });
   }
 
+  private async migrarDisponiblesEnFirestore(ids: string[]): Promise<void> {
+    try {
+      await runInInjectionContext(this.injector, async () => {
+        for (let i = 0; i < ids.length; i += 450) {
+          const batch = writeBatch(this.firestore);
+          const bloque = ids.slice(i, i + 450);
+          for (const id of bloque) {
+            const docRef = doc(this.firestore, `equipos/${id}`);
+            batch.update(docRef, {
+              estado: 'Activo',
+              ultimaActualizacion: new Date().toISOString()
+            });
+          }
+          await batch.commit();
+        }
+      });
+    } catch (e) {
+      console.warn('No se pudo actualizar estado legacy en Firestore:', e);
+    }
+  }
+
   async obtenerPorId(id: string): Promise<Equipo | null> {
     const snap = await runInInjectionContext(this.injector, () => {
       const docRef = doc(this.firestore, `equipos/${id}`);
@@ -70,7 +105,12 @@ export class EquiposService {
     });
 
     if (!snap.exists()) return null;
-    return { id: snap.id, ...(snap.data() as Omit<Equipo, 'id'>) };
+    const data = snap.data() as Omit<Equipo, 'id'>;
+    return {
+      id: snap.id,
+      ...data,
+      estado: ((data.estado as string) === 'Disponible' ? 'Activo' : data.estado) as EstadoEquipo
+    };
   }
 
   async crear(equipo: Omit<Equipo, 'id'>): Promise<string> {
@@ -87,10 +127,14 @@ export class EquiposService {
       } while (existentes.has(codigoFinal));
     }
 
+    const estadoFinal: EstadoEquipo =
+      (equipo.estado as string) === 'Disponible' ? 'Activo' : equipo.estado;
+
     const docRef = await runInInjectionContext(this.injector, () => {
       const ref = collection(this.firestore, 'equipos');
       return addDoc(ref, {
         ...equipo,
+        estado: estadoFinal,
         codigo: codigoFinal,
         costo: Number(equipo.costo ?? 0),
         fechaRegistro: ahora,
@@ -108,11 +152,15 @@ export class EquiposService {
   }
 
   async actualizar(id: string, datos: Partial<Equipo>): Promise<void> {
+    const estadoFinal =
+      (datos.estado as string) === 'Disponible' ? ('Activo' as EstadoEquipo) : datos.estado;
+
     await this.auditoria.registrar('EDITAR', datos.codigo ?? id, 'Actualizó datos del equipo');
     await runInInjectionContext(this.injector, () => {
       const docRef = doc(this.firestore, `equipos/${id}`);
       return updateDoc(docRef, {
         ...datos,
+        ...(estadoFinal ? { estado: estadoFinal } : {}),
         ...(datos.codigo ? { codigo: datos.codigo.trim().toUpperCase() } : {}),
         ...(datos.costo !== undefined ? { costo: Number(datos.costo) } : {}),
         ultimaActualizacion: new Date().toISOString()

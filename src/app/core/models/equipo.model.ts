@@ -12,7 +12,7 @@ export type TipoEquipo =
   | 'Teléfono'
   | 'Otro';
 
-export type EstadoEquipo = 'Activo' | 'Disponible' | 'En reparación' | 'Baja';
+export type EstadoEquipo = 'Activo' | 'En reparación' | 'Baja';
 
 export interface ResponsivaFirmada {
   id: string;

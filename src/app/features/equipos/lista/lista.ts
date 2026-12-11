@@ -26,7 +26,7 @@ export class Lista {
     'Bocina', 'Microfono', 'Camara', 'Impresora', 'Red / Switch', 'Teléfono', 'Otro'
   ];
 
-  readonly estados: EstadoEquipo[] = ['Activo', 'Disponible', 'En reparación', 'Baja'];
+  readonly estados: EstadoEquipo[] = ['Activo', 'En reparación', 'Baja'];
 
   equiposFiltrados = computed(() => {
     const term = this.busqueda().trim().toLowerCase();
@@ -52,7 +52,7 @@ export class Lista {
     await this.responsivaService.generarCartaResponsiva(eq);
   }
 
-    async eliminarEquipo(eq: Equipo): Promise<void> {
+  async eliminarEquipo(eq: Equipo): Promise<void> {
     if (!eq.id) return;
     if (confirm(`¿Eliminar el equipo ${eq.codigo} (${eq.marca} ${eq.modelo})?`)) {
       await this.equiposService.eliminar(eq.id, eq.codigo);

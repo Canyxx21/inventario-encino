@@ -24,7 +24,7 @@ export class Etiquetas {
 
   constructor() {
     effect(async () => {
-      const lista = this.equiposService.equipos();
+      const lista = this.equiposService.equipos().filter(eq => eq.estado !== 'Baja');
       const generadas: EtiquetaRenderizada[] = [];
 
       for (const eq of lista) {

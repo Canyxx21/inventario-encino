@@ -8,15 +8,17 @@
 
     <nav class="sidebar-nav">
       @for (item of menuVisible(); track item.ruta) {
-        <a
-          [routerLink]="item.ruta"
-          routerLinkActive="activo"
-          [routerLinkActiveOptions]="{ exact: item.ruta === '/inicio' }"
-          (click)="cerrarMenuMovil()"
-          class="nav-link"
-        >
-          {{ item.etiqueta }}
-        </a>
+        @if (item.ruta !== '/importar' && item.ruta !== '/careo') {
+          <a
+            [routerLink]="item.ruta"
+            routerLinkActive="activo"
+            [routerLinkActiveOptions]="{ exact: item.ruta === '/inicio' }"
+            (click)="cerrarMenuMovil()"
+            class="nav-link"
+          >
+            {{ item.etiqueta }}
+          </a>
+        }
       }
     </nav>
 

@@ -54,8 +54,8 @@ export const routes: Routes = [
       },
       {
         path: 'importar',
-        canActivate: [roleGuard(['admin', 'tecnico'])],
-        loadComponent: () => import('./features/importar/importar').then(m => m.Importar)
+        redirectTo: 'inicio',
+        pathMatch: 'full'
       },
       {
         path: 'reportes',
@@ -63,8 +63,8 @@ export const routes: Routes = [
       },
       {
         path: 'careo',
-        canActivate: [roleGuard(['admin', 'tecnico'])],
-        loadComponent: () => import('./features/careo/careo').then(m => m.Careo)
+        redirectTo: 'inicio',
+        pathMatch: 'full'
       },
       {
         path: 'auditoria',

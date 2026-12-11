@@ -35,7 +35,7 @@
         (change)="ubicacionFiltro.set($any($event.target).value)"
         style="width: 100%; padding: 0.55rem; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 600;"
       >
-        <option value="TODAS">🌐 Todo el Inventario Activo ({{ equiposService.equipos().length }} registros)</option>
+        <option value="TODAS">🌐 Todo el Inventario Activo ({{ equiposEsperados().length }} registros)</option>
         @for (ubi of ubicacionesDisponibles(); track ubi) {
           <option [value]="ubi">{{ ubi }}</option>
         }
@@ -101,7 +101,7 @@
       [style.color]="tabActiva() === 'alertas' ? 'white' : '#334155'"
       style="border: none; padding: 0.65rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer;"
     >
-      🚨 Alertas / Bajas / Otro Salón ({{ alertas().length }})
+      🚨 Alertas / Otro Salón ({{ alertas().length }})
     </button>
   </div>
 
@@ -220,20 +220,18 @@
     </div>
   }
 
-  <!-- Contenido Pestaña 3: ALERTAS / BAJAS -->
+  <!-- Contenido Pestaña 3: ALERTAS -->
   @if (tabActiva() === 'alertas') {
     <div class="card" style="padding: 1.25rem;">
       @if (alertas().length === 0) {
-        <p style="text-align: center; color: #64748b; padding: 1.5rem;">Sin incidencias detectadas (no se han escaneado equipos dados de Baja ni fuera de ubicación).</p>
+        <p style="text-align: center; color: #64748b; padding: 1.5rem;">Sin incidencias detectadas (no se han escaneado equipos fuera de ubicación ni códigos inexistentes).</p>
       } @else {
         <div style="display: flex; flex-direction: column; gap: 0.75rem;">
           @for (al of alertas(); track al.codigo) {
             <div style="padding: 0.9rem 1rem; border-radius: 8px; border-left: 4px solid #dc2626; background: #fef2f2; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
               <div>
                 <strong style="color: #991b1b;">{{ al.codigo }}</strong> —
-                @if (al.alerta === 'BAJA') {
-                  <span style="color: #b91c1c; font-weight: 700;">EQUIPO DADO DE BAJA EN SISTEMA</span> ({{ al.equipo?.marca }} {{ al.equipo?.modelo }})
-                } @else if (al.alerta === 'OTRA_UBICACION') {
+                @if (al.alerta === 'OTRA_UBICACION') {
                   <span style="color: #b45309; font-weight: 700;">PERTENECE A: {{ al.equipo?.ubicacion }}</span> ({{ al.equipo?.marca }} {{ al.equipo?.modelo }})
                 } @else {
                   <span style="color: #b91c1c; font-weight: 700;">CÓDIGO NO REGISTRADO EN FIRESTORE</span>

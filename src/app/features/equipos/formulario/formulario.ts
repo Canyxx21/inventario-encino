@@ -37,7 +37,6 @@ export class Formulario implements OnInit {
 
   readonly estados: EstadoEquipo[] = [
     'Activo',
-    'Disponible',
     'En reparación',
     'Baja'
   ];
@@ -61,6 +60,9 @@ export class Formulario implements OnInit {
       this.equipoId.set(id);
       const equipo = await this.equiposService.obtenerPorId(id);
       if (equipo) {
+        const estadoNormalizado: EstadoEquipo =
+          (equipo.estado as string) === 'Disponible' ? 'Activo' : equipo.estado;
+
         this.form.patchValue({
           codigo: equipo.codigo,
           tipo: equipo.tipo,
@@ -69,7 +71,7 @@ export class Formulario implements OnInit {
           serie: equipo.serie,
           ubicacion: equipo.ubicacion,
           responsable: equipo.responsable,
-          estado: equipo.estado,
+          estado: estadoNormalizado,
           costo: equipo.costo ?? 0,
           notas: equipo.notas ?? ''
         });

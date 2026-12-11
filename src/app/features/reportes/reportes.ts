@@ -32,7 +32,7 @@ export class Reportes {
     'Otro'
   ];
 
-  readonly estados: EstadoEquipo[] = ['Activo', 'Disponible', 'En reparación', 'Baja'];
+  readonly estados: EstadoEquipo[] = ['Activo', 'En reparación', 'Baja'];
 
   datosReporte = computed(() => {
     const tipo = this.filtroTipo();

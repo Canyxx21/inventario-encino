@@ -20,12 +20,9 @@ export class ExcelService {
   ];
 
   private readonly estadosValidos: EstadoEquipo[] = [
-    'Activo', 'Disponible', 'En reparación', 'Baja'
+    'Activo', 'En reparación', 'Baja'
   ];
 
-  /**
-   * Elimina acentos, espacios extra y pasa a minúsculas para comparar textos sin fallos
-   */
   private normalizarTexto(texto: any): string {
     return String(texto ?? '')
       .normalize('NFD')
@@ -34,9 +31,6 @@ export class ExcelService {
       .toLowerCase();
   }
 
-  /**
-   * Busca una columna en la fila ignorando acentos, mayúsculas o espacios en el encabezado
-   */
   private obtenerValorColumna(filaNormalizada: Record<string, any>, posiblesNombres: string[]): string {
     for (const nombre of posiblesNombres) {
       const clave = this.normalizarTexto(nombre);
@@ -55,7 +49,6 @@ export class ExcelService {
     const coincidencia = this.tiposValidos.find(t => this.normalizarTexto(t) === norm);
     if (coincidencia) return coincidencia;
 
-    // Alias comunes en hojas de Excel
     if (norm.includes('laptop') || norm.includes('portatil') || norm.includes('macbook')) return 'Laptop';
     if (norm.includes('pc') || norm.includes('escritorio') || norm.includes('computadora') || norm.includes('cpu')) return 'PC Escritorio';
     if (norm.includes('monitor') || norm.includes('pantalla')) return 'Monitor';
@@ -79,7 +72,6 @@ export class ExcelService {
     if (coincidencia) return coincidencia;
 
     if (norm.includes('reparacion') || norm.includes('mantenimiento') || norm.includes('falla')) return 'En reparación';
-    if (norm.includes('disponible') || norm.includes('libre') || norm.includes('bodega')) return 'Disponible';
     if (norm.includes('baja') || norm.includes('desecho')) return 'Baja';
 
     return 'Activo';
@@ -90,7 +82,6 @@ export class ExcelService {
     const libro = XLSX.read(buffer, { type: 'array' });
     const hoja = libro.Sheets[libro.SheetNames[0]];
 
-    // defval: '' asegura que las celdas vacías existan como cadena vacía
     const filasCrudas = XLSX.utils.sheet_to_json<Record<string, any>>(hoja, { defval: '' });
 
     let exitosos = 0;
@@ -105,7 +96,6 @@ export class ExcelService {
       const filaOriginal = filasCrudas[i];
       const numFila = i + 2;
 
-      // Normalizar las claves (encabezados) de esta fila
       const filaNorm: Record<string, any> = {};
       let tieneAlgunDato = false;
 
@@ -117,12 +107,10 @@ export class ExcelService {
         }
       }
 
-      // 1. SALTAR FILAS COMPLETAMENTE EN BLANCO SIN MARCAR ERROR
       if (!tieneAlgunDato) {
         continue;
       }
 
-      // 2. Extraer cada campo tolerando acentos y variantes de nombre
       let codigo = this.obtenerValorColumna(filaNorm, ['codigo', 'folio', 'etiqueta', 'id']).toUpperCase();
       const tipoRaw = this.obtenerValorColumna(filaNorm, ['tipo', 'tipo de equipo', 'categoria', 'equipo']);
       const marca = this.obtenerValorColumna(filaNorm, ['marca', 'fabricante']);
@@ -133,12 +121,10 @@ export class ExcelService {
       const estadoRaw = this.obtenerValorColumna(filaNorm, ['estado', 'estatus', 'condicion']);
       const notas = this.obtenerValorColumna(filaNorm, ['notas', 'observaciones', 'comentarios', 'descripcion']);
 
-      // Si la fila solo tiene un espacio o un dato suelto sin marca ni tipo ni modelo, la saltamos
       if (!tipoRaw && !marca && !modelo && !serie && !ubicacion) {
         continue;
       }
 
-      // Generar código automático si viene vacío en el Excel
       if (!codigo) {
         do {
           codigo = `ENC-TI-${String(contador).padStart(3, '0')}`;

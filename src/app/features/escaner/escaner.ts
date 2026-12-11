@@ -11,7 +11,7 @@ export interface RegistroEscaneo {
   equipo?: Equipo;
   hora: string;
   metodo: 'QR' | 'Manual (Sin QR)';
-  alerta?: 'BAJA' | 'OTRA_UBICACION' | 'NO_EXISTE';
+  alerta?: 'OTRA_UBICACION' | 'NO_EXISTE';
 }
 
 const STORAGE_KEY = 'inventario_encino_recorrido_activo';
@@ -28,7 +28,6 @@ export class Escaner implements OnInit, OnDestroy {
   private auditoria = inject(AuditoriaService);
   private html5QrcodeScanner: Html5QrcodeScanner | null = null;
 
-  // Estado del recorrido en vivo
   ubicacionFiltro = signal<string>('TODAS');
   tabActiva = signal<'pendientes' | 'verificados' | 'alertas'>('pendientes');
   busquedaManual = signal<string>('');
@@ -41,6 +40,7 @@ export class Escaner implements OnInit, OnDestroy {
   ubicacionesDisponibles = computed(() => {
     const set = new Set<string>();
     for (const eq of this.equiposService.equipos()) {
+      if (eq.estado === 'Baja') continue;
       if (eq.ubicacion && eq.ubicacion.trim()) {
         set.add(eq.ubicacion.trim());
       }
@@ -59,7 +59,7 @@ export class Escaner implements OnInit, OnDestroy {
   verificados = computed(() => {
     const ubi = this.ubicacionFiltro();
     return Object.values(this.escaneadosMap())
-      .filter(r => r.equipo && r.alerta !== 'NO_EXISTE')
+      .filter(r => r.equipo && r.equipo.estado !== 'Baja' && r.alerta !== 'NO_EXISTE')
       .filter(r => ubi === 'TODAS' || (r.equipo?.ubicacion || '').trim() === ubi || r.alerta === 'OTRA_UBICACION')
       .reverse();
   });
@@ -83,7 +83,7 @@ export class Escaner implements OnInit, OnDestroy {
 
   alertas = computed(() => {
     return Object.values(this.escaneadosMap())
-      .filter(r => !!r.alerta)
+      .filter(r => !!r.alerta && r.equipo?.estado !== 'Baja')
       .reverse();
   });
 
@@ -126,6 +126,7 @@ export class Escaner implements OnInit, OnDestroy {
       const arr: RegistroEscaneo[] = JSON.parse(raw);
       const dic: Record<string, RegistroEscaneo> = {};
       for (const item of arr) {
+        if (item.equipo?.estado === 'Baja') continue;
         dic[item.codigo.toUpperCase()] = item;
       }
       this.escaneadosMap.set(dic);
@@ -173,6 +174,7 @@ export class Escaner implements OnInit, OnDestroy {
   }
 
   marcarManualSinQr(eq: Equipo): void {
+    if (eq.estado === 'Baja') return;
     this.registrarConstatacion(eq.codigo.toUpperCase(), 'Manual (Sin QR)');
   }
 
@@ -191,16 +193,18 @@ export class Escaner implements OnInit, OnDestroy {
       return;
     }
 
+    if (encontrada.estado === 'Baja') {
+      this.ultimoEvento.set({
+        tipo: 'warn',
+        mensaje: `⛔ ${codigo} está dado de BAJA (no se contabiliza en el recorrido).`
+      });
+      return;
+    }
+
     let alerta: RegistroEscaneo['alerta'] = undefined;
     const ubiFiltro = this.ubicacionFiltro();
 
-    if (encontrada.estado === 'Baja') {
-      alerta = 'BAJA';
-      this.ultimoEvento.set({
-        tipo: 'err',
-        mensaje: `🚨 ALERTA: ${codigo} (${encontrada.marca}) está dado de BAJA en sistema.`
-      });
-    } else if (ubiFiltro !== 'TODAS' && (encontrada.ubicacion || '').trim() !== ubiFiltro) {
+    if (ubiFiltro !== 'TODAS' && (encontrada.ubicacion || '').trim() !== ubiFiltro) {
       alerta = 'OTRA_UBICACION';
       this.ultimoEvento.set({
         tipo: 'warn',
@@ -255,7 +259,7 @@ export class Escaner implements OnInit, OnDestroy {
     }
 
     for (const al of this.alertas()) {
-      if (al.alerta === 'BAJA' || al.alerta === 'OTRA_UBICACION' || al.alerta === 'NO_EXISTE') {
+      if (al.alerta === 'OTRA_UBICACION' || al.alerta === 'NO_EXISTE') {
         filas.push({
           Resultado_Toma_Fisica: `ALERTA: ${al.alerta}`,
           Metodo_Verificacion: al.metodo,

@@ -33,10 +33,9 @@ export class Inicio implements OnDestroy {
   private chartTiposInstance: Chart | null = null;
   private chartEstadosInstance: Chart | null = null;
 
-  // KPIs principales
+  // KPIs principales (sin Disponible)
   totalEquipos = computed(() => this.equiposService.equipos().length);
   activos = computed(() => this.equiposService.equipos().filter(e => e.estado === 'Activo').length);
-  disponibles = computed(() => this.equiposService.equipos().filter(e => e.estado === 'Disponible').length);
   enReparacion = computed(() => this.equiposService.equipos().filter(e => e.estado === 'En reparación'));
   bajas = computed(() => this.equiposService.equipos().filter(e => e.estado === 'Baja').length);
 
@@ -76,7 +75,6 @@ export class Inicio implements OnDestroy {
   }
 
   private renderizarGraficas(tipos: [string, number][]): void {
-    // 1. Gráfica de Barras por Tipo de Equipo
     if (this.chartTiposRef?.nativeElement) {
       if (this.chartTiposInstance) {
         this.chartTiposInstance.destroy();
@@ -107,7 +105,6 @@ export class Inicio implements OnDestroy {
       });
     }
 
-    // 2. Gráfica de Dona por Estado Operativo
     if (this.chartEstadosRef?.nativeElement) {
       if (this.chartEstadosInstance) {
         this.chartEstadosInstance.destroy();
@@ -115,16 +112,15 @@ export class Inicio implements OnDestroy {
       this.chartEstadosInstance = new Chart(this.chartEstadosRef.nativeElement, {
         type: 'doughnut',
         data: {
-          labels: ['Activo', 'Disponible', 'En reparación', 'Baja'],
+          labels: ['Activo', 'En reparación', 'Baja'],
           datasets: [
             {
               data: [
                 this.activos(),
-                this.disponibles(),
                 this.enReparacion().length,
                 this.bajas()
               ],
-              backgroundColor: ['#16a34a', '#0284c7', '#d97706', '#dc2626'],
+              backgroundColor: ['#16a34a', '#d97706', '#dc2626'],
               borderWidth: 2
             }
           ]

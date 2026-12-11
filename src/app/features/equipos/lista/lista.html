@@ -36,7 +36,6 @@
   >
     <option value="Todos">Todos los estados</option>
     <option value="Activo">Activo</option>
-    <option value="Disponible">Disponible</option>
     <option value="En reparación">En reparación</option>
     <option value="Baja">Baja</option>
   </select>
@@ -66,11 +65,11 @@
       <tbody>
         @for (eq of equiposFiltrados(); track eq.id) {
           <tr>
-<td class="font-mono">
-  <a [routerLink]="['/equipos/detalle', eq.codigo]" style="color: #2563eb; text-decoration: none; font-weight: 700;">
-    {{ eq.codigo }}
-  </a>
-</td>
+            <td class="font-mono">
+              <a [routerLink]="['/equipos/detalle', eq.codigo]" style="color: #2563eb; text-decoration: none; font-weight: 700;">
+                {{ eq.codigo }}
+              </a>
+            </td>
             <td>{{ eq.tipo }}</td>
             <td>{{ eq.marca }} {{ eq.modelo }}</td>
             <td class="font-mono">{{ eq.serie }}</td>
@@ -81,12 +80,28 @@
                 {{ eq.estado }}
               </span>
             </td>
-            <td class="actions-cell">
+            <td class="actions-cell" style="display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;">
+              <a
+                [routerLink]="['/equipos/detalle', eq.codigo]"
+                title="Abrir ficha técnica, responsivas firmadas y mantenimientos"
+                style="background: #1e3a5f; color: white; text-decoration: none; padding: 0.35rem 0.65rem; border-radius: 5px; font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap;"
+              >
+                📋 Expediente
+                @if ((eq.responsivasFirmadas?.length ?? 0) > 0) {
+                  <span
+                    title="Tiene responsiva firmada adjunta"
+                    style="background: #22c55e; color: #052e16; padding: 0 0.35rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800;"
+                  >
+                    ✓
+                  </span>
+                }
+              </a>
+
               <button
                 type="button"
                 (click)="descargarResponsiva(eq)"
-                title="Descargar Carta Responsiva PDF"
-                style="background: #0f766e; color: white; border: none; padding: 0.35rem 0.65rem; border-radius: 5px; cursor: pointer; font-size: 0.8rem;"
+                title="Descargar formato de Carta Responsiva PDF"
+                style="background: #0f766e; color: white; border: none; padding: 0.35rem 0.65rem; border-radius: 5px; cursor: pointer; font-size: 0.8rem; white-space: nowrap;"
               >
                 📄 Responsiva
               </button>
