@@ -1,59 +1,21 @@
-# InventarioEncino
+# Inventario Encino — IT Asset Management System
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.7.
+A Progressive Web App (PWA) built with Angular and Firebase to manage IT assets, QR labels, audits, maintenance logs, and Excel/PDF workflows.
 
-## Development server
+## Key Features
+- **Asset Management (`equipos`):** Full CRUD with list, detail view, and creation/edit forms.
+- **QR Labels & Scanner (`etiquetas`, `escaner`):** Generate and scan QR codes to track equipment.
+- **Audits & Reconciliation (`auditoria`, `careo`):** Verify physical assets against system records.
+- **Maintenance Tracking (`mantenimientos`):** Log and monitor equipment maintenance history.
+- **PDF & Excel Integration:** Automated responsibility documents (`responsiva-pdf.ts`), bulk imports (`importar`), and spreadsheet handling (`excel.ts`).
+- **Role & Auth System:** Login, registration, user management, and route guards.
 
-To start a local development server, run:
+## Tech Stack
+- **Frontend:** Angular (TypeScript, HTML, CSS), PWA (`ngsw-config.json`), SSR
+- **Backend / Hosting:** Firebase Hosting & Database
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Local Setup
+1. Clone the repository
+2. Run `npm install`
+3. Configure your Firebase credentials
+4. Run `ng serve`
